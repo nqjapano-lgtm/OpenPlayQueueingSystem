@@ -168,6 +168,10 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .asb{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.asb button{height:auto;padding:10px;display:grid;gap:2px}.asb small{font-weight:500;color:var(--mute);font-size:13px}.asb button[aria-pressed=true]{outline:3px solid var(--ink)}
 #asd{border:0;border-radius:16px;padding:20px;width:min(460px,94vw);background:var(--bg);color:var(--ink)}#asd::backdrop{background:#0008}
 .st.asg{background:var(--b);color:#fff;border-color:var(--b)}.asgn{color:var(--ball);font-size:14px;font-weight:700;padding:0 4px 8px}
+.pn{background:none;border:0;padding:0;min-height:0;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit;font-size:inherit}
+#pld{border:0;border-radius:16px;padding:20px;width:min(520px,94vw);max-height:85vh;background:var(--bg);color:var(--ink)}#pld::backdrop{background:#0008}
+.plg{list-style:none;margin:0;padding:0;max-height:55vh;overflow:auto}.plg li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.plg small{display:block;color:var(--mute);font-size:13px}.res{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--b)}.plg li.w .res{background:var(--court)}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -182,6 +186,7 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 <div id="toast" role="status" data-own></div>
 <dialog id="qrd" data-own><h2 style="font-size:30px">Watch the courts live</h2><p style="margin:4px 0 12px">Scan to see courts, the line and rankings on your phone. Pick your name there to get alerted when it's your turn.</p><div id="qrbox" style="background:#fff;padding:10px;border-radius:12px;display:grid;place-items:center"></div><p id="qrurl" style="font-size:14px;overflow-wrap:anywhere;margin:10px 0 0"></p><div><button id="qrcopy">Copy link</button><button id="qrclose" class="go">Close</button></div></dialog>
 <dialog id="asd" data-own><h2 id="ast" style="font-size:28px">Assign to a court</h2><p class="note" style="margin:4px 0 12px">They'll play on that court's next game. The rest of the spots fill from the line.</p><div id="asb" class="asb"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button id="asclr" class="danger">Remove assignment</button><button id="asx" class="go">Close</button></div></dialog>
+<dialog id="pld" data-own><h2 id="plt" style="font-size:30px"></h2><p id="pls" class="note" style="margin:4px 0 12px"></p><ul id="plg" class="plg"></ul><div style="display:flex;justify-content:flex-end;margin-top:14px"><button id="plx" class="go">Close</button></div></dialog>
 <dialog id="dlg" data-own><p id="dlgt"></p><div><button id="dlgno">Cancel</button><button id="dlgok" class="go">OK</button></div></dialog>
 
 <script type="application/json" id="state" data-own>{"name":"Saturday Open Play","brand":"Open Play Hub","mode":null,"ncourts":3,"toWin":11,"limit":20,"seq":0,"players":[],"courts":[],"hist":[]}</script>
@@ -222,10 +227,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const P=id=>S.players.find(p=>p.id===id)||{name:'?'};
 const onCourt=()=>new Set(S.courts.filter(Boolean).flatMap(c=>[...c.a,...c.b]));
 function stats(){
-  const m={};S.players.forEach(p=>m[p.id]={w:0,l:0,pf:0,pa:0,g:0});
+  const m={};S.players.forEach(p=>m[p.id]={w:0,l:0,pf:0,pa:0,g:0,t:0});
   for(const h of S.hist){
     const aw=h.sa>h.sb;
-    for(const [ids,f,a,won] of [[h.a,h.sa,h.sb,aw],[h.b,h.sb,h.sa,!aw]])for(const id of ids){const s=m[id];if(!s)continue;s.g++;s.pf+=f;s.pa+=a;won?s.w++:s.l++}
+    for(const [ids,f,a,won] of [[h.a,h.sa,h.sb,aw],[h.b,h.sb,h.sa,!aw]])for(const id of ids){const s=m[id];if(!s)continue;s.g++;s.pf+=f;s.pa+=a;s.t+=Math.max(0,(h.end||0)-(h.start||0));won?s.w++:s.l++}
   }
   return m;
 }
@@ -350,8 +355,17 @@ function rPlayers(){
 function rRanks(){
   const st=stats();
   const fb=`<div class="filt">${[['all','All levels'],...Object.entries(LV)].map(([k,t])=>`<button data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`).join('')}</div>`;
-  const rows=S.players.filter(p=>st[p.id].g&&(rf==='all'||(p.lvl||'N')===rf)).map(p=>({p,...st[p.id],pct:st[p.id].w/st[p.id].g,d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.pct-x.pct||y.d-x.d);
-  $('v-ranks').innerHTML=fb+(rows.length?`<p class="note">Ranked by wins, then win rate, then point difference.</p><table><thead><tr><th>#</th><th>Player</th><th class="num">W–L</th><th class="num">Win %</th><th class="num">+/−</th><th class="num hide-s">Games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<3?'top':''}"><td class="rk">${i+1}</td><td><b>${esc(r.p.name)}</b> ${badge(r.p.id)}<div class="bar"><i style="width:${Math.round(r.pct*100)}%"></i></div></td><td class="num">${r.w}–${r.l}</td><td class="num">${Math.round(r.pct*100)}%</td><td class="num">${r.d>0?'+':''}${r.d}</td><td class="num hide-s">${r.g}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Rankings appear after the first finished game.</p>');
+  const rows=S.players.filter(p=>st[p.id].g&&(rf==='all'||(p.lvl||'N')===rf)).map(p=>({p,...st[p.id],d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.d-x.d||x.t-y.t);
+  $('v-ranks').innerHTML=fb+(rows.length?`<p class="note">Ranked by most wins, then point difference, then least total time on court. Tap a name to see their games.</p><div class="scroll"><table><thead><tr><th>#</th><th>Player</th><th class="num">W</th><th class="num">L</th><th class="num">+/−</th><th class="num">Time</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<3?'top':''}"><td class="rk">${i+1}</td><td><button class="pn" data-pl="${r.p.id}">${esc(r.p.name)}</button> ${badge(r.p.id)}<div class="bar"><i style="width:${Math.round(r.w/r.g*100)}%"></i></div></td><td class="num"><b>${r.w}</b></td><td class="num">${r.l}</td><td class="num">${r.d>0?'+':''}${r.d}</td><td class="num">${mmss(r.t)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Rankings appear after the first finished game.</p>');
+}
+function showPlayer(id){
+  const st=stats()[id]||{w:0,l:0,g:0,pf:0,pa:0,t:0},nm=x=>esc(P(x).name);
+  const games=S.hist.filter(g=>g.a.includes(id)||g.b.includes(id)).slice().reverse();
+  $('plt').textContent=P(id).name;
+  $('pls').textContent=`${st.w} wins · ${st.l} losses · ${st.pf-st.pa>0?'+':''}${st.pf-st.pa} points · ${mmss(st.t)} on court`;
+  $('plg').innerHTML=games.length?games.map(g=>{const mine=g.a.includes(id)?'a':'b',me=mine==='a'?g.a:g.b,op=mine==='a'?g.b:g.a,ms=mine==='a'?g.sa:g.sb,os=mine==='a'?g.sb:g.sa,won=ms>os,mate=me.find(x=>x!==id);
+    return `<li class="${won?'w':'l'}"><span class="res">${won?'W':'L'}</span><div><b>${ms}–${os}</b> with ${mate?nm(mate):'—'} vs ${op.map(nm).join(' & ')}<small>Court ${g.court} · ${clock(g.end)} · ${mmss(g.end-g.start)}</small></div></li>`}).join(''):'<li>No finished games yet.</li>';
+  $('pld').showModal();
 }
 function rHist(){
   const h=S.hist.slice().reverse();
@@ -396,6 +410,8 @@ document.addEventListener('click',async e=>{
     if(window.qrcode){const q=qrcode(0,'M');q.addData(u);q.make();$('qrbox').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}else $('qrbox').textContent='QR code could not load. Share the link below instead.';
     $('qrd').showModal();return}
   if(b.id==='qrclose'){$('qrd').close();return}
+  if(d.pl){showPlayer(+d.pl);return}
+  if(b.id==='plx'){$('pld').close();return}
   if(b.id==='turnok'){try{localStorage.setItem('op-ack',$('turn').dataset.k||'')}catch(x){}$('turn').hidden=true;document.title=S.brand||'Open Play Hub';return}
   if(b.id==='qrcopy'){navigator.clipboard?.writeText($('qrurl').textContent).then(()=>toast('Link copied'),()=>toast('Copy blocked. Select the link and copy it.'));return}
   if(d.t){tab=d.t;try{localStorage.setItem('op-tab',tab)}catch(x){}render();return}
