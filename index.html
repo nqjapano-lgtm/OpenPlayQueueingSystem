@@ -148,8 +148,14 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .lvpick label:has(input:focus-visible){outline:3px solid var(--ball)}
 .filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.mebar{background:var(--ball);color:#111;border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.mebar select{background:#fff;color:#111;border-color:#111}.mebar b{font:700 20px "Barlow Condensed"}
+.mebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 14px;align-items:center;background:var(--surround);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:16px;box-shadow:0 6px 18px #0002}
+.mbi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ball);color:#111}
+.mbt b{display:block;font:700 21px/1.1 "Barlow Condensed"}.mbt span{display:block;font-size:14px;color:#ffffffc8;margin-top:2px}
+.mbs select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:#111;border:0;border-radius:999px;padding:10px 38px 10px 16px;font-weight:700;min-width:190px}
+.mebar.on .mbi{background:#16a34a;color:#fff}.mebar.on .mbs select{background-color:#ffffff22;color:#fff;border:1px solid #ffffff55;min-width:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")}
+.mebar.on .mbs select option{color:#111}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:560px){.mebar{grid-template-columns:auto minmax(0,1fr)}.mbs{grid-column:1/-1}.mbs select{width:100%}}
 .upnext{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-weight:700;font-size:18px}
 #turn{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#16a34a;color:#fff;text-align:center;padding:24px;animation:flash .9s steps(2) infinite}
 #turn[hidden]{display:none}#turn .tk{font:800 clamp(40px,10vw,72px)/1 "Barlow Condensed";margin:0 0 10px}
@@ -182,6 +188,7 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .up{background:var(--court);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px}.dn{color:var(--mute);font-size:14px}
 .mystats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.mystats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .mystats b{display:block;font:800 26px/1.1 "Barlow Condensed"}.mystats span{font-size:13px;color:var(--mute)}
+.cc footer button[aria-disabled=true]{opacity:.45}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -362,8 +369,8 @@ function rCourts(){
       if(g){const[a,b]=makeTeams(g),nm=t=>t.map(id=>esc(P(id).name)).join(' & ');body=`${an?`<span class="nx">Assigned: ${an}</span>`:''}<span class="nx">Next up: <b>${nm(a)}</b> vs <b>${nm(b)}</b></span><button class="go ctl" data-fill="${i}">Start game</button>`}
       else body=`<span>${cl?`Need 4 waiting ${LV[cl].toLowerCase()} players`:why}</span>`;
       h+=`<div class="cc"><header><h3>Court ${i+1}</h3>${lsel}</header><div class="open"><b>Open</b>${body}</div></div>`;continue}
-    const side=(k,ids,sc)=>`<div class="side ${k}">${ids.map(id=>`<div class="nm"><span class="tag"></span>${esc(P(id).name)} ${badge(id)}</div>`).join('')}${ro?`<div class="score">${sc}</div>`:`<input class="score si" type="number" inputmode="numeric" min="0" max="99" value="${sc}" data-si="${i},${k}" aria-label="Score for team ${k==='a'?1:2}, Court ${i+1}">`}<div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div>`;
-    h+=`<div class="cc"><header><h3>Court ${i+1}</h3><span class="clock" data-start="${c.start}">00:00</span></header><div class="otw">⚠ Over ${S.limit} minutes</div>${!ro&&((S.asg||{})[i]||[]).length?`<div class="asgn">Next on this court: ${((S.asg||{})[i]).map(id=>esc(P(id).name)).join(', ')}</div>`:''}<div class="surf">${side('a',c.a,c.sa)}${side('b',c.b,c.sb)}</div><footer class="ctl"><button data-cancel="${i}">Cancel game</button><button class="go" data-done="${i}">Finish & record</button></footer></div>`;
+    const side=(k,ids,sc)=>`<div class="side ${k}">${ids.map(id=>`<div class="nm"><span class="tag"></span>${esc(P(id).name)} ${badge(id)}</div>`).join('')}${ro?`<div class="score">${sc}</div>`:`<input class="score si" type="number" inputmode="numeric" min="0" max="${(+S.toWin||11)+1}" value="${sc}" data-si="${i},${k}" aria-label="Score for team ${k==='a'?1:2}, Court ${i+1}">`}<div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div>`;
+    h+=`<div class="cc"><header><h3>Court ${i+1}</h3><span class="clock" data-start="${c.start}">00:00</span></header><div class="otw">⚠ Over ${S.limit} minutes</div>${!ro&&((S.asg||{})[i]||[]).length?`<div class="asgn">Next on this court: ${((S.asg||{})[i]).map(id=>esc(P(id).name)).join(', ')}</div>`:''}<div class="surf">${side('a',c.a,c.sa)}${side('b',c.b,c.sb)}</div><footer class="ctl"><button data-cancel="${i}">Cancel game</button><button class="go" data-done="${i}"${!c.sa&&!c.sb?' aria-disabled="true" title="Enter the scores first"':''}>Finish & record</button></footer></div>`;
   }
   const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${!ro&&(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${!ro&&PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${!ro&&(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
   const pick=!S.mode?`<div class="mode ctl"><h2>How are you running today's open play?</h2><p>Pick a format before the first game. You can change it later in Settings.</p><div class="mbtn"><button data-mode="sep"><b>Separated skills</b><span>All 4 players on a court share one level: novice with novice, beginner with beginner.</span></button><button data-mode="mix"><b>Mixed category</b><span>Each team pairs a lower and a higher level, like beginner + novice vs beginner + novice.</span></button></div></div>`:'';
@@ -426,7 +433,9 @@ function rMe(){
   const bar=$('mebar');if(!ro){bar.innerHTML='';bar.className='';return}
   const pl=S.players.filter(p=>p.in).sort((a,b)=>a.name.localeCompare(b.name));
   bar.className='mebar';
-  bar.innerHTML=`<b>${me&&S.players.some(p=>p.id===me)?'Alerts on for '+esc(P(me).name):'Get alerted when it\'s your turn'}</b><select id="mesel" aria-label="Your name"><option value="">Pick your name</option>${pl.map(p=>`<option value="${p.id}"${p.id===me?' selected':''}>${esc(p.name)}</option>`).join('')}</select><span style="font-size:14px">Keep this page open with the screen on.</span>`;
+  const on=me&&S.players.some(p=>p.id===me),bell='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7L19 16Z"/></svg>';
+  bar.className='mebar'+(on?' on':'');
+  bar.innerHTML=`<span class="mbi">${bell}</span><div class="mbt"><b>${on?'Alerts on for '+esc(P(me).name):'Get notified when you\'re up'}</b><span>${on?'Your screen turns green when it\'s your turn. Keep this page open.':'Pick your name and your screen turns green when it\'s your turn.'}</span></div><label class="mbs"><span class="sr">Your name</span><select id="mesel"><option value="">${on?'Change name':'Pick your name'}</option>${pl.map(p=>`<option value="${p.id}"${p.id===me?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
   let note='';
   if(me){const ci=S.courts.findIndex(c=>c&&[...c.a,...c.b].includes(me));
     if(ci>=0){const c=S.courts[ci];let ack='';try{ack=localStorage.getItem('op-ack')||''}catch(e){}
@@ -447,7 +456,7 @@ function rMe(){
     const where=S.courts.some(c=>c&&[...c.a,...c.b].includes(me))?'On court now':P0.brk?'On break':P0.done&&S.gpp&&st.g>=S.gpp?'All games done':!P0.in?'Not checked in':qi>=0?`#${qi+1} in line`:'';
     const last=mine.slice(-3).reverse().map(g=>{const a=g.a.includes(me),ms=a?g.sa:g.sb,os=a?g.sb:g.sa;return sbar(ms,os,'You','Opp')}).join('');
     bar.insertAdjacentHTML('afterend',`<section class="mycard" id="mycard"><div class="mytop"><h2>${esc(P0.name)} ${badge(me)}</h2>${mv}</div>
-      <div class="mystats"><div><b>${ri>=0?'#'+(ri+1):'—'}</b><span>Rank of ${rows.length}</span></div><div><b>${st.w}–${st.l}</b><span>Wins–losses</span></div>${S.gpp?`<div><b>${st.g}/${S.gpp}</b><span>Games played</span></div>`:''}<div><b>${st.pf-st.pa>0?'+':''}${st.pf-st.pa}</b><span>Points</span></div><div><b>${streak?(sw?'W':'L')+streak:'—'}</b><span>Streak</span></div><div><b>${where||'—'}</b><span>Right now</span></div></div>
+      <div class="mystats"><div><b>${ri>=0?'#'+(ri+1):'—'}</b><span>${ri>=0?'Rank of '+rows.length:'No games yet'}</span></div><div><b>${st.w}–${st.l}</b><span>Wins–losses</span></div>${S.gpp?`<div><b>${st.g}/${S.gpp}</b><span>Games played</span></div>`:''}<div><b>${st.pf-st.pa>0?'+':''}${st.pf-st.pa}</b><span>Points</span></div><div><b>${streak?(sw?'W':'L')+streak:'—'}</b><span>Streak</span></div><div><b>${where||'—'}</b><span>Right now</span></div></div>
       ${last?`<p class="note" style="margin:10px 0 0">Last games</p>${last}`:''}${mine.length?`<button class="pn" data-pl="${me}" style="margin-top:8px">See all ${mine.length} games</button>`:''}</section>`);
   }
 }
@@ -475,8 +484,8 @@ document.addEventListener('click',async e=>{
   else if(b.id==='undo'){undo()}
   else if(b.id==='startall'){snap('Started all open courts');const n=startAll();if(!n)delete S.undo;save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
   else if(d.fill){snap('Started Court '+(+d.fill+1));if(fill(+d.fill))save(true);else{delete S.undo;toast('Not enough waiting players whose levels fit')}}
-  else if(d.sc){const[i,k,v]=d.sc.split(',');const c=S.courts[+i];const key='s'+k;c[key]=Math.max(0,c[key]+ +v);save()}
-  else if(d.done){const i=+d.done,c=S.courts[i];if(c.sa===c.sb){toast('Scores are tied. Add the winning point first.');return}
+  else if(d.sc){const[i,k,v]=d.sc.split(',');const c=S.courts[+i];const key='s'+k,mx=(+S.toWin||11)+1;if(c[key]+ +v>mx){toast(`Scores can't go above ${mx}`);return}c[key]=Math.max(0,c[key]+ +v);save()}
+  else if(d.done){const i=+d.done,c=S.courts[i];if(!c.sa&&!c.sb){toast('Enter the scores before finishing.');return}if(c.sa===c.sb){toast('Scores are tied. Add the winning point first.');return}
     snap(`Finished Court ${i+1} (${c.sa}–${c.sb})`);const now=Date.now();S.hist.push({id:++S.seq,court:i+1,a:c.a,b:c.b,sa:c.sa,sb:c.sb,start:c.start,end:now});
     [...c.a,...c.b].forEach((id,j)=>{const p=S.players.find(x=>x.id===id);if(p)p.since=now+j});S.courts[i]=null;const out=autoOut();save(true);if(out.length){setTimeout(()=>toast(`${out.join(', ')} reached ${S.gpp} games and ${out.length>1?'were':'was'} checked out`),2700)}toast(`Court ${i+1}: ${c.sa}–${c.sb} recorded`)}
   else if(d.cancel){if(!await ask(`Cancel the game on Court ${+d.cancel+1}? The 4 players go back to the front of the line and nothing is recorded.`))return;
@@ -497,7 +506,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('focusin',e=>{if(e.target.dataset?.si)e.target.select()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.si)e.target.blur()});
-document.addEventListener('change',e=>{if(e.target.dataset?.si&&!ro){const[i,k]=e.target.dataset.si.split(','),c=S.courts[+i];if(!c)return;c['s'+k]=Math.max(0,Math.min(99,parseInt(e.target.value,10)||0));save();return}
+document.addEventListener('change',e=>{if(e.target.dataset?.si&&!ro){const[i,k]=e.target.dataset.si.split(','),c=S.courts[+i];if(!c)return;const mx=(+S.toWin||11)+1,v=parseInt(e.target.value,10)||0;if(v>mx)toast(`Scores can't go above ${mx}`);c['s'+k]=Math.max(0,Math.min(mx,v));save();return}
 if(e.target.id==='mesel'){me=+e.target.value||0;try{localStorage.setItem('op-me',String(me))}catch(x){}rMe();if(me)toast('You\'ll be alerted when it\'s your turn');return}
   if(ro)return;const ds=e.target.dataset||{};
   if(ds.clv!==undefined){S.clv=S.clv||[];S.clv[+ds.clv]=e.target.value;save();return}
