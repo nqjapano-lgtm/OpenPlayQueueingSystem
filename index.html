@@ -280,6 +280,21 @@ function pickGroup(i,ex,must){must=must||[];
     for(const id of over)if(!gi.has(id))s+=100;
     if(s<bs){bs=s;best=g}
   }
+  // Mixed: balanced teams come first, but a long-waiting player must not keep getting skipped.
+  // If no balanced group can include them, take the fairest group around them instead.
+  if(S.mode==='mix'&&!must.length&&over.length&&(!best||over.some(id=>!best.some(p=>p.id===id)))){
+    const top=over.slice().sort((x,y)=>(P(y).skips||0)-(P(x).skips||0)||pos.get(x)-pos.get(y))[0];
+    let rb=null,rs=1e9;
+    for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)for(let d=c+1;d<n;d++){
+      const g=[q[a],q[b],q[c],q[d]],gi=new Set(g.map(p=>p.id));if(!gi.has(top))continue;
+      if(g.some(p=>PT(p.id)&&!gi.has(PT(p.id))))continue;
+      const L=g.map(p=>LR[p.lvl||'N']),sp=[[0,1,2,3],[0,2,1,3],[0,3,1,2]];
+      const imb=Math.min(...sp.map(([w,x,y,z])=>Math.abs(L[w]+L[x]-L[y]-L[z])*2+(L[w]===L[x]?1:0)+(L[y]===L[z]?1:0)));
+      let s=imb*20+a+b+c+d;for(const id of over)if(!gi.has(id))s+=100;
+      if(s<rs){rs=s;rb=g}
+    }
+    if(rb)best=rb;
+  }
   if(!best&&must.length)best=q.slice(0,4);
   return best;
 }
@@ -287,10 +302,11 @@ function makeTeams(four){
   const X=pairs(),st=stats(),ids=four.map(x=>x.id);let opts;
   const lock=ids.find(id=>PT(id)&&ids.includes(PT(id)));
   if(lock){const t=[lock,PT(lock)];opts=[[t,ids.filter(x=>!t.includes(x))]]}
-  else if(S.mode==='mix'){const s=ids.slice().sort((x,y)=>LR[lv(x)]-LR[lv(y)]);opts=[[[s[0],s[2]],[s[1],s[3]]],[[s[0],s[3]],[s[1],s[2]]]]}
+  else if(S.mode==='mix'){const[p,q,r,t]=ids;opts=[[[p,q],[r,t]],[[p,r],[q,t]],[[p,t],[q,r]]]}
   else{const[p,q,r,t]=ids;opts=[[[p,q],[r,t]],[[p,r],[q,t]],[[p,t],[q,r]]]}
   const wr=id=>{const s=st[id];return s.g?s.w/s.g:.5};
-  const cost=([A,B])=>X.p(...A)*10+X.p(...B)*10+A.reduce((s,x)=>s+B.reduce((t,y)=>t+X.o(x,y),0),0)*3+Math.abs(wr(A[0])+wr(A[1])-wr(B[0])-wr(B[1]))*4;
+  const L=id=>LR[lv(id)],bal=([A,B])=>S.mode==='mix'?Math.abs(L(A[0])+L(A[1])-L(B[0])-L(B[1]))*100+((L(A[0])===L(A[1]))+(L(B[0])===L(B[1])))*30:0;
+  const cost=([A,B])=>bal([A,B])+X.p(...A)*10+X.p(...B)*10+A.reduce((s,x)=>s+B.reduce((t,y)=>t+X.o(x,y),0),0)*3+Math.abs(wr(A[0])+wr(A[1])-wr(B[0])-wr(B[1]))*4;
   return opts.reduce((b,o)=>cost(o)<cost(b)?o:b);
 }
 // Who would go on each open court, courts in order, so two courts never preview the same players.
