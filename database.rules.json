@@ -2,7 +2,7 @@
   "rules": {
     "openplay": {
       ".read": true,
-      ".write": "auth != null && auth.token.email === 'YOUR-EMAIL@example.com'"
+      ".write": "auth != null && auth.token.email === 'nqjapano@gmail.com'"
     }
   }
 }
