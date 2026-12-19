@@ -158,6 +158,12 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .authf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
 .authf b{font:700 20px "Barlow Condensed"}.authf span{font-size:14px;color:var(--mute);flex-basis:100%}.authf input{flex:1 1 180px}
 .authok{font-size:14px;color:var(--mute);margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.authok button{min-height:34px;font-size:14px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.sw{display:flex;align-items:center;gap:10px;height:auto;padding:8px 12px;text-align:left}
+.sw span{display:flex;gap:3px;padding:5px;border-radius:8px;flex:none}.sw i{display:block;width:14px;height:22px;border-radius:4px}
+.sw[aria-pressed=true],.modes button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.cct{display:flex;align-items:center;gap:6px;font-weight:600}.cct button{min-width:44px;padding:0;font-size:22px}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -201,6 +207,10 @@ try{tab=localStorage.getItem('op-tab')||'courts'}catch(e){}
 if(location.hash==='#live'){ro=true;document.body.classList.add('ro')}
 
 const LV={B:'Beginner',N:'Novice',I:'Intermediate'},LR={B:0,N:1,I:2};
+const THEMES={blue:{n:'Court blue',s:'#17458e',c:'#2a6fd6',y:'#d9f03c',b:'#ff6b3d'},green:{n:'Tennis green',s:'#14532d',c:'#2f855a',y:'#facc15',b:'#fb923c'},sunset:{n:'Sunset',s:'#7c2d12',c:'#ea580c',y:'#fde047',b:'#22d3ee'},purple:{n:'Grape',s:'#3b0764',c:'#7e22ce',y:'#a3e635',b:'#f472b6'},teal:{n:'Ocean',s:'#134e4a',c:'#0f9488',y:'#fde68a',b:'#f43f5e'},slate:{n:'Charcoal',s:'#1f2937',c:'#4b5563',y:'#22d3ee',b:'#f97316'}};
+function applyTheme(){const th=S.theme||{},t=THEMES[th.p]||THEMES.blue,r=document.documentElement;
+  r.style.setProperty('--surround',t.s);r.style.setProperty('--court',t.c);r.style.setProperty('--ball',t.y);r.style.setProperty('--b',t.b);
+  if(th.m)r.dataset.theme=th.m;else if(r.dataset.theme&&r.dataset.ownTheme)delete r.dataset.theme;r.dataset.ownTheme=th.m?'1':''}
 const lv=id=>P(id).lvl||'N';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -309,7 +319,7 @@ function rCourts(){
   const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
   const pick=!S.mode?`<div class="mode ctl"><h2>How are you running today's open play?</h2><p>Pick a format before the first game. You can change it later in Settings.</p><div class="mbtn"><button data-mode="sep"><b>Separated skills</b><span>All 4 players on a court share one level: novice with novice, beginner with beginner.</span></button><button data-mode="mix"><b>Mixed category</b><span>Each team pairs a lower and a higher level, like beginner + novice vs beginner + novice.</span></button></div></div>`:'';
   const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
-  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. The longest-waiting players go on first, as long as the levels fit.</p>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
+  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. The longest-waiting players go on first, as long as the levels fit.</p><span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
   $('v-courts').innerHTML=`${pick}${fmt}<div class="courts">${h}</div><div class="next"><h3>Up next</h3>${nx}</div>`;
   tick();
 }
@@ -336,9 +346,10 @@ function rHist(){
   $('v-hist').innerHTML=h.length?`<table><thead><tr><th>Time</th><th>Court</th><th>Team 1</th><th class="num">Score</th><th>Team 2</th><th class="num hide-s">Length</th><th class="ctl"></th></tr></thead><tbody>${h.map(g=>{const nm=ids=>ids.map(id=>esc(P(id).name)).join(' & ');const aw=g.sa>g.sb;return`<tr><td>${clock(g.end)}</td><td>${g.court}</td><td${aw?' style="font-weight:700"':''}>${nm(g.a)}</td><td class="num"><b>${g.sa}–${g.sb}</b></td><td${!aw?' style="font-weight:700"':''}>${nm(g.b)}</td><td class="num hide-s">${mmss(g.end-g.start)}</td><td class="ctl"><button data-hdel="${g.id}" style="min-height:36px;font-size:14px">Delete</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Finished games show up here.</p>';
 }
 function rSetup(){
-  $('v-setup').innerHTML=`<div class="box"><h2>Session settings</h2><form id="setf" class="form"><label>Queue name (small line at the top)<input id="s-brand" value="${esc(S.brand||'Open Play Hub')}" maxlength="50"></label><label>Open play name (big title)<input id="s-name" value="${esc(S.name)}" maxlength="60"></label><label>Format<select id="s-mode"><option value="">Ask me at the start</option><option value="sep"${S.mode==='sep'?' selected':''}>Separated skills</option><option value="mix"${S.mode==='mix'?' selected':''}>Mixed category</option></select></label><label>Number of courts<input id="s-nc" type="number" min="1" max="16" value="${S.ncourts}"></label><label>Points to win<input id="s-tw" type="number" min="1" max="50" value="${S.toWin}"></label><label>Time limit in minutes (court glows red after this, 0 = off)<input id="s-lim" type="number" min="0" max="120" value="${S.limit}"></label><div style="align-self:end"><button class="go" style="width:100%">Save settings</button></div></form></div><div class="box" style="margin-top:16px"><h2>Start fresh</h2><p class="note">For a new session: keep your player list but clear games and check everyone out, or wipe everything.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="newgames">New session, keep player list</button><button id="wipe" class="danger">Wipe everything</button></div></div><div class="box" style="margin-top:16px"><h2>Live view for spectators</h2><p class="note">Tap <b>Share / QR</b> to show a QR code players can scan. It opens the live view: courts, the line and rankings, with no controls. Anyone with the link can watch. Only the signed-in organizer can make changes.</p></div>`;
+  $('v-setup').innerHTML=`<div class="box"><h2>Session settings</h2><form id="setf" class="form"><label>Queue name (small line at the top)<input id="s-brand" value="${esc(S.brand||'Open Play Hub')}" maxlength="50"></label><label>Open play name (big title)<input id="s-name" value="${esc(S.name)}" maxlength="60"></label><label>Format<select id="s-mode"><option value="">Ask me at the start</option><option value="sep"${S.mode==='sep'?' selected':''}>Separated skills</option><option value="mix"${S.mode==='mix'?' selected':''}>Mixed category</option></select></label><label>Number of courts<input id="s-nc" type="number" min="1" max="16" value="${S.ncourts}"></label><label>Points to win<input id="s-tw" type="number" min="1" max="50" value="${S.toWin}"></label><label>Time limit in minutes (court glows red after this, 0 = off)<input id="s-lim" type="number" min="0" max="120" value="${S.limit}"></label><div style="align-self:end"><button class="go" style="width:100%">Save settings</button></div></form></div><div class="box ctl" style="margin-top:16px"><h2>Theme</h2><p class="note">Changes the colors for you and everyone watching.</p><div class="swatches">${Object.entries(THEMES).map(([k,t])=>`<button class="sw" data-th="${k}" aria-pressed="${((S.theme||{}).p||'blue')===k}"><span style="background:${t.s}"><i style="background:${t.c}"></i><i style="background:${t.y}"></i></span>${t.n}</button>`).join('')}</div><div class="modes">${[['','Match the device'],['light','Light background'],['dark','Dark background']].map(([k,t])=>`<button data-tm="${k}" aria-pressed="${((S.theme||{}).m||'')===k}">${t}</button>`).join('')}</div></div><div class="box" style="margin-top:16px"><h2>Start fresh</h2><p class="note">For a new session: keep your player list but clear games and check everyone out, or wipe everything.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="newgames">New session, keep player list</button><button id="wipe" class="danger">Wipe everything</button></div></div><div class="box" style="margin-top:16px"><h2>Live view for spectators</h2><p class="note">Tap <b>Share / QR</b> to show a QR code players can scan. It opens the live view: courts, the line and rankings, with no controls. Anyone with the link can watch. Only the signed-in organizer can make changes.</p></div>`;
 }
 function render(){
+  applyTheme();
   $('title').textContent=S.name;$('brand').textContent=S.brand||'Open Play Hub';document.title=S.brand||'Open Play Hub';
   const q=queue().length,pl=onCourt().size;
   $('sub').textContent=`${S.ncourts} courts · games to ${S.toWin}${S.limit?` · ${S.limit} min limit`:''}${ro?' · live view':''}`;
@@ -379,6 +390,10 @@ document.addEventListener('click',async e=>{
   if(d.rf){rf=d.rf;rRanks();return}
   if(ro)return;
   if(d.mode){S.mode=d.mode;save(true);toast(d.mode==='sep'?'Separated skills: same level on each court':'Mixed category: lower + higher on each team')}
+  else if(d.th){S.theme={...(S.theme||{}),p:d.th};save(true);toast('Theme: '+THEMES[d.th].n)}
+  else if(d.tm!==undefined){S.theme={...(S.theme||{}),m:d.tm};save(true)}
+  else if(b.id==='cplus'){if(S.ncourts>=16){toast('16 courts is the most');return}S.ncourts++;save(true);toast(`Court ${S.ncourts} added`)}
+  else if(b.id==='cminus'){if(S.ncourts<=1)return;if(S.courts[S.ncourts-1]){toast(`Court ${S.ncourts} has a game on. Finish or cancel it first.`);return}S.ncourts--;S.courts=S.courts.slice(0,S.ncourts);save(true);toast('Court removed')}
   else if(b.id==='startall'){const n=startAll();save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
   else if(d.fill){if(fill(+d.fill))save(true);else toast('Not enough waiting players whose levels fit')}
   else if(d.sc){const[i,k,v]=d.sc.split(',');const c=S.courts[+i];const key='s'+k;c[key]=Math.max(0,c[key]+ +v);save()}
