@@ -176,6 +176,12 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .sbar span{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px;color:#fff;white-space:nowrap;overflow:hidden}
 .sbar .win{background:var(--court)}.sbar .lose{background:var(--b)}.sbar b{font:800 16px "Barlow Condensed"}.sbar em{font-style:normal;font-weight:600;opacity:.9}
 .sbc{min-width:150px}
+.undo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--b);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:15px}
+.mycard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.mytop{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}.mytop h2{font-size:28px}
+.up{background:var(--court);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px}.dn{color:var(--mute);font-size:14px}
+.mystats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.mystats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.mystats b{display:block;font:800 26px/1.1 "Barlow Condensed"}.mystats span{font-size:13px;color:var(--mute)}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -298,6 +304,9 @@ function fill(i){
   const [a,b]=makeTeams(g);
   S.courts[i]={a,b,sa:0,sb:0,start:Date.now()};if(S.asg)delete S.asg[i];return true;
 }
+// One-step undo for Start and Finish, saved with the session so it works from any device.
+function snap(label){S.undo={label,courts:JSON.parse(JSON.stringify(S.courts)),hids:S.hist.map(g=>g.id),pl:Object.fromEntries(S.players.map(p=>[p.id,[p.since,p.skips||0]])),asg:JSON.parse(JSON.stringify(S.asg||{}))}}
+function undo(){const u=S.undo;if(!u)return;S.courts=u.courts;S.hist=S.hist.filter(g=>u.hids.includes(g.id));S.players.forEach(p=>{const v=u.pl[p.id];if(v){p.since=v[0];p.skips=v[1]}});S.asg=u.asg;const l=u.label;delete S.undo;save(true);toast('Undone: '+l)}
 function startAll(){let n=0;for(let i=0;i<S.ncourts;i++)if(!S.courts[i]&&fill(i))n++;return n}
 const badge=id=>`<span class="lv lv-${lv(id)}">${LV[lv(id)]}</span>`;
 
@@ -341,7 +350,8 @@ function rCourts(){
   const pick=!S.mode?`<div class="mode ctl"><h2>How are you running today's open play?</h2><p>Pick a format before the first game. You can change it later in Settings.</p><div class="mbtn"><button data-mode="sep"><b>Separated skills</b><span>All 4 players on a court share one level: novice with novice, beginner with beginner.</span></button><button data-mode="mix"><b>Mixed category</b><span>Each team pairs a lower and a higher level, like beginner + novice vs beginner + novice.</span></button></div></div>`:'';
   const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
   const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. The longest-waiting players go on first, as long as the levels fit.</p><span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
-  $('v-courts').innerHTML=`${pick}${fmt}<div class="courts">${h}</div><div class="next"><h3>Up next</h3>${nx}</div>`;
+  const ub=S.undo&&!ro?`<div class="undo ctl"><span>Last action: <b>${esc(S.undo.label)}</b></span><button id="undo">Undo</button></div>`:'';
+  $('v-courts').innerHTML=`${pick}${ub}${fmt}<div class="courts">${h}</div><div class="next"><h3>Up next</h3>${nx}</div>`;
   tick();
 }
 function rPlayers(){
@@ -356,10 +366,11 @@ function rPlayers(){
   const notIn=S.players.filter(p=>!p.in).length;
   $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
 }
+function rankRows(lv){const st=stats();return S.players.filter(p=>st[p.id].g&&(!lv||lv==='all'||(p.lvl||'N')===lv)).map(p=>({p,...st[p.id],d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.d-x.d||x.t-y.t)}
 function rRanks(){
   const st=stats();
   const fb=`<div class="filt">${[['all','All levels'],...Object.entries(LV)].map(([k,t])=>`<button data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`).join('')}</div>`;
-  const rows=S.players.filter(p=>st[p.id].g&&(rf==='all'||(p.lvl||'N')===rf)).map(p=>({p,...st[p.id],d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.d-x.d||x.t-y.t);
+  const rows=rankRows(rf);
   $('v-ranks').innerHTML=fb+(rows.length?`<p class="note">Ranked by most wins, then point difference, then least total time on court. Tap a name to see their games.</p><div class="scroll"><table><thead><tr><th>#</th><th>Player</th><th class="num">W</th><th class="num">L</th><th class="num">+/−</th><th class="num">Time</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<3?'top':''}"><td class="rk">${i+1}</td><td><button class="pn" data-pl="${r.p.id}">${esc(r.p.name)}</button> ${badge(r.p.id)}<div class="bar"><i style="width:${Math.round(r.w/r.g*100)}%"></i></div></td><td class="num"><b>${r.w}</b></td><td class="num">${r.l}</td><td class="num">${r.d>0?'+':''}${r.d}</td><td class="num">${mmss(r.t)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Rankings appear after the first finished game.</p>');
 }
 // Split bar: each side's width is its share of the points, winner in the court color.
@@ -405,7 +416,21 @@ function rMe(){
         $('turn').dataset.k=c.start;if($('turn').hidden){$('turn').hidden=false;document.title='Your turn: Court '+(ci+1)}}
       note=`<div class="upnext">You're playing on Court ${ci+1}</div>`}
     else{const pv=previews(),ni=pv.findIndex(g=>g&&g.some(p=>p.id===me));if(ni>=0)note=`<div class="upnext">Get ready: you're next on Court ${ni+1}</div>`}}
-  bar.insertAdjacentHTML('afterend','');$('upn')?.remove();if(note){bar.insertAdjacentHTML('afterend',note.replace('class="upnext"','class="upnext" id="upn"'))}
+  $('upn')?.remove();$('mycard')?.remove();
+  if(note)bar.insertAdjacentHTML('afterend',note.replace('class="upnext"','class="upnext" id="upn"'));
+  if(me&&S.players.some(p=>p.id===me)){
+    const rows=rankRows(),ri=rows.findIndex(r=>r.p.id===me),st=stats()[me],mine=S.hist.filter(g=>g.a.includes(me)||g.b.includes(me));
+    let streak=0,sw=null;for(let k=mine.length-1;k>=0;k--){const g=mine[k],won=g.a.includes(me)?g.sa>g.sb:g.sb>g.sa;if(sw===null)sw=won;if(won!==sw)break;streak++}
+    let rec=null;try{rec=JSON.parse(localStorage.getItem('op-rk')||'null')}catch(e){}
+    if(ri>=0&&(!rec||rec.id!==me||rec.g!==st.g)){const moved=rec&&rec.id===me&&rec.g<st.g?rec.rank-(ri+1):0;rec={id:me,g:st.g,rank:ri+1,moved};try{localStorage.setItem('op-rk',JSON.stringify(rec))}catch(e){}}
+    const mv=rec&&rec.id===me&&rec.moved?(rec.moved>0?`<span class="up">Up ${rec.moved} spot${rec.moved>1?'s':''} after your last game</span>`:`<span class="dn">Down ${-rec.moved} after your last game</span>`):'';
+    const q=queue(),qi=q.findIndex(p=>p.id===me),P0=P(me);
+    const where=S.courts.some(c=>c&&[...c.a,...c.b].includes(me))?'On court now':P0.brk?'On break':!P0.in?'Not checked in':qi>=0?`#${qi+1} in line`:'';
+    const last=mine.slice(-3).reverse().map(g=>{const a=g.a.includes(me),ms=a?g.sa:g.sb,os=a?g.sb:g.sa;return sbar(ms,os,'You','Opp')}).join('');
+    bar.insertAdjacentHTML('afterend',`<section class="mycard" id="mycard"><div class="mytop"><h2>${esc(P0.name)} ${badge(me)}</h2>${mv}</div>
+      <div class="mystats"><div><b>${ri>=0?'#'+(ri+1):'—'}</b><span>Rank of ${rows.length}</span></div><div><b>${st.w}–${st.l}</b><span>Wins–losses</span></div><div><b>${st.pf-st.pa>0?'+':''}${st.pf-st.pa}</b><span>Points</span></div><div><b>${streak?(sw?'W':'L')+streak:'—'}</b><span>Streak</span></div><div><b>${where||'—'}</b><span>Right now</span></div></div>
+      ${last?`<p class="note" style="margin:10px 0 0">Last games</p>${last}`:''}${mine.length?`<button class="pn" data-pl="${me}" style="margin-top:8px">See all ${mine.length} games</button>`:''}</section>`);
+  }
 }
 function tick(){for(const e of document.querySelectorAll('.clock[data-start]')){const el=Date.now()-+e.dataset.start,o=!!S.limit&&el>S.limit*60000;e.textContent=mmss(el);e.classList.toggle('over',o);e.closest('.cc')?.classList.toggle('over',o)}}
 setInterval(tick,1000);
@@ -428,11 +453,12 @@ document.addEventListener('click',async e=>{
   else if(d.tm!==undefined){S.theme={...(S.theme||{}),m:d.tm};save(true)}
   else if(b.id==='cplus'){if(S.ncourts>=16){toast('16 courts is the most');return}S.ncourts++;save(true);toast(`Court ${S.ncourts} added`)}
   else if(b.id==='cminus'){if(S.ncourts<=1)return;if(S.courts[S.ncourts-1]){toast(`Court ${S.ncourts} has a game on. Finish or cancel it first.`);return}S.ncourts--;S.courts=S.courts.slice(0,S.ncourts);save(true);toast('Court removed')}
-  else if(b.id==='startall'){const n=startAll();save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
-  else if(d.fill){if(fill(+d.fill))save(true);else toast('Not enough waiting players whose levels fit')}
+  else if(b.id==='undo'){undo()}
+  else if(b.id==='startall'){snap('Started all open courts');const n=startAll();if(!n)delete S.undo;save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
+  else if(d.fill){snap('Started Court '+(+d.fill+1));if(fill(+d.fill))save(true);else{delete S.undo;toast('Not enough waiting players whose levels fit')}}
   else if(d.sc){const[i,k,v]=d.sc.split(',');const c=S.courts[+i];const key='s'+k;c[key]=Math.max(0,c[key]+ +v);save()}
   else if(d.done){const i=+d.done,c=S.courts[i];if(c.sa===c.sb){toast('Scores are tied. Add the winning point first.');return}
-    const now=Date.now();S.hist.push({id:++S.seq,court:i+1,a:c.a,b:c.b,sa:c.sa,sb:c.sb,start:c.start,end:now});
+    snap(`Finished Court ${i+1} (${c.sa}–${c.sb})`);const now=Date.now();S.hist.push({id:++S.seq,court:i+1,a:c.a,b:c.b,sa:c.sa,sb:c.sb,start:c.start,end:now});
     [...c.a,...c.b].forEach((id,j)=>{const p=S.players.find(x=>x.id===id);if(p)p.since=now+j});S.courts[i]=null;save(true);toast(`Court ${i+1}: ${c.sa}–${c.sb} recorded`)}
   else if(d.cancel){if(!await ask(`Cancel the game on Court ${+d.cancel+1}? The 4 players go back to the front of the line and nothing is recorded.`))return;
     const c=S.courts[+d.cancel],t=Math.min(Date.now(),...S.players.map(p=>p.since))-10;[...c.a,...c.b].forEach((id,j)=>{const p=S.players.find(x=>x.id===id);if(p)p.since=t+j});S.courts[+d.cancel]=null;save(true)}
@@ -447,8 +473,8 @@ document.addEventListener('click',async e=>{
   else if(b.id==='allin'){const n=Date.now();S.players.filter(p=>!p.in).forEach((p,j)=>{p.in=true;p.since=n+j});save()}
   else if(d.del){const id=+d.del;if(onCourt().has(id)){toast('That player is on a court right now');return}const p=P(id);if(!await ask(`Remove ${p.name} from the list? Their past games stay in History.`))return;S.players=S.players.filter(x=>x.id!==id);S.players.forEach(x=>{if(x.pt===id)x.pt=0});save()}
   else if(d.hdel){if(!await ask('Delete this game? Rankings will update.'))return;S.hist=S.hist.filter(g=>g.id!==+d.hdel);save()}
-  else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0});S.clv=[];tab='courts';save(true)}
-  else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;tab='courts';save(true)}
+  else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0});S.clv=[];delete S.undo;tab='courts';save(true)}
+  else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;delete S.undo;tab='courts';save(true)}
 });
 document.addEventListener('focusin',e=>{if(e.target.dataset?.si)e.target.select()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.si)e.target.blur()});
