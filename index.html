@@ -75,6 +75,7 @@ main{padding-block:22px 40px}
 .tag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .a .tag{background:#fff}.b .tag{background:var(--b)}
 .score{font:800 64px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;margin-top:auto}
+.si{width:2.6ch;min-height:0;padding:2px 4px;background:#ffffff1a;border:2px solid #ffffff55;border-radius:10px;color:#fff;-moz-appearance:textfield}.si::-webkit-inner-spin-button,.si::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.si:focus{background:#ffffff33;border-color:var(--ball)}
 .pm{display:flex;gap:6px}
 .pm button{min-width:44px;padding:0;background:#ffffff22;border-color:#ffffff40;color:#fff;font-size:22px}
 .cc footer{display:flex;gap:8px;padding-top:10px}
@@ -324,7 +325,7 @@ function rCourts(){
       if(g){const[a,b]=makeTeams(g),nm=t=>t.map(id=>esc(P(id).name)).join(' & ');body=`${an?`<span class="nx">Assigned: ${an}</span>`:''}<span class="nx">Next up: <b>${nm(a)}</b> vs <b>${nm(b)}</b></span><button class="go ctl" data-fill="${i}">Start game</button>`}
       else body=`<span>${cl?`Need 4 waiting ${LV[cl].toLowerCase()} players`:why}</span>`;
       h+=`<div class="cc"><header><h3>Court ${i+1}</h3>${lsel}</header><div class="open"><b>Open</b>${body}</div></div>`;continue}
-    const side=(k,ids,sc)=>`<div class="side ${k}">${ids.map(id=>`<div class="nm"><span class="tag"></span>${esc(P(id).name)} ${badge(id)}</div>`).join('')}<div class="score">${sc}</div><div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div>`;
+    const side=(k,ids,sc)=>`<div class="side ${k}">${ids.map(id=>`<div class="nm"><span class="tag"></span>${esc(P(id).name)} ${badge(id)}</div>`).join('')}${ro?`<div class="score">${sc}</div>`:`<input class="score si" type="number" inputmode="numeric" min="0" max="99" value="${sc}" data-si="${i},${k}" aria-label="Score for team ${k==='a'?1:2}, Court ${i+1}">`}<div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div>`;
     h+=`<div class="cc"><header><h3>Court ${i+1}</h3><span class="clock" data-start="${c.start}">00:00</span></header><div class="otw">⚠ Over ${S.limit} minutes</div>${((S.asg||{})[i]||[]).length?`<div class="asgn">Next on this court: ${((S.asg||{})[i]).map(id=>esc(P(id).name)).join(', ')}</div>`:''}<div class="surf">${side('a',c.a,c.sa)}${side('b',c.b,c.sb)}</div><footer class="ctl"><button data-cancel="${i}">Cancel game</button><button class="go" data-done="${i}">Finish & record</button></footer></div>`;
   }
   const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
@@ -427,7 +428,10 @@ document.addEventListener('click',async e=>{
   else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0});S.clv=[];tab='courts';save(true)}
   else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;tab='courts';save(true)}
 });
-document.addEventListener('change',e=>{if(e.target.id==='mesel'){me=+e.target.value||0;try{localStorage.setItem('op-me',String(me))}catch(x){}rMe();if(me)toast('You\'ll be alerted when it\'s your turn');return}
+document.addEventListener('focusin',e=>{if(e.target.dataset?.si)e.target.select()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.si)e.target.blur()});
+document.addEventListener('change',e=>{if(e.target.dataset?.si&&!ro){const[i,k]=e.target.dataset.si.split(','),c=S.courts[+i];if(!c)return;c['s'+k]=Math.max(0,Math.min(99,parseInt(e.target.value,10)||0));save();return}
+if(e.target.id==='mesel'){me=+e.target.value||0;try{localStorage.setItem('op-me',String(me))}catch(x){}rMe();if(me)toast('You\'ll be alerted when it\'s your turn');return}
   if(ro)return;const ds=e.target.dataset||{};
   if(ds.clv!==undefined){S.clv=S.clv||[];S.clv[+ds.clv]=e.target.value;save();return}
   if(ds.pt){const p=S.players.find(x=>x.id===+ds.pt),v=+e.target.value||0;
