@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" data-own>
+<meta name="viewport" content="width=device-width, initial-scale=1" data-own>
+<title data-own>Open Play Hub</title>
+<meta name="claude:search" content="Open Play Hub, a pickleball open play manager for running a session at the courts. Organizers check players in, the app rotates the longest-waiting players onto open courts as balanced doubles teams, times each game, keeps live scores and ranks players by wins and point difference. Looks like a stack of blue courts with big scoreboard numbers; similar to a paddle-stack or court rotation board." data-own>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-own>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" data-own>
+<style data-own>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1621);--ink:light-dark(#111a26,#eef3fa);--mute:light-dark(#5a6778,#9aa8bb);--line:light-dark(#e3e8ef,#243042);--card:light-dark(#f6f8fb,#162131);--court:#2a6fd6;--surround:#17458e;--ball:#d9f03c;--a:#2a6fd6;--b:#ff6b3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:44px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.ro .ctl{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style data-own>
+header{background:var(--surround);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 0}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+header p{margin:2px 0 0;color:#c9d8f2}
+header .brand{margin:0 0 4px;font:700 15px Barlow;color:var(--ball)}
+.stats{display:flex;gap:22px;font-family:"Barlow Condensed";}
+.stats b{display:block;font-size:30px;line-height:1;color:var(--ball)}
+.stats span{font-size:14px;color:#c9d8f2}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:16px}
+nav button{background:transparent;border:0;color:#c9d8f2;border-radius:10px 10px 0 0;font-size:17px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header data-own>
+  <div class="wrap">
+    <div><p class="brand" id="brand">Open Play Hub</p><h1 id="title">Open play</h1><p id="sub">Pickleball open play</p></div>
+    <div class="stats" id="stats"></div>
+    <nav id="tabs" class="wrap" style="padding:0;flex-basis:100%">
+      <button data-t="courts" aria-selected="true">Courts</button>
+      <button data-t="players">Players</button>
+      <button data-t="ranks">Rankings</button>
+      <button data-t="hist">History</button>
+      <button data-t="setup" class="ctl">Settings</button>
+      <button id="qrbtn" style="margin-left:auto;background:var(--ball);color:#111;border:0;border-radius:10px 10px 0 0">Share / QR</button>
+    </nav>
+  </div>
+</header>
+
+<style data-own>
+main{padding-block:22px 40px}
+.note{font-size:14px;color:var(--mute);margin:0 0 14px}
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.cc{background:var(--surround);border-radius:16px;padding:12px;color:#fff}
+.cc header{all:unset;display:flex;justify-content:space-between;align-items:center;padding:2px 4px 10px}
+.cc h3{font-size:24px}
+.clock{font:700 22px "Barlow Condensed";font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:8px;background:#0003}
+.clock.over{background:#e11d1d}
+.cc.over{box-shadow:0 0 0 4px #ff2a2a,0 0 26px 8px #ff2a2acc;animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 4px #ff2a2a,0 0 8px 2px #ff2a2a66}}
+.otw{display:none;font-weight:700;font-size:14px;background:#e11d1d;color:#fff;border-radius:8px;padding:4px 10px;margin:0 0 8px}
+.cc.over .otw{display:block}
+.surf{background:var(--court);border:3px solid #fff;border-radius:4px;display:grid;grid-template-columns:1fr 1fr;position:relative;min-height:190px}
+.surf::before{content:"";position:absolute;inset:0 auto 0 50%;border-left:3px dashed #fffa;transform:translateX(-50%)}
+.side{padding:12px;display:flex;flex-direction:column;gap:6px;position:relative}
+.side.a{border-right:3px solid #fff;box-shadow:inset -34px 0 0 #ffffff14}
+.side.b{box-shadow:inset 34px 0 0 #ffffff14}
+.side .nm{font-weight:700;font-size:16px;line-height:1.25;overflow-wrap:break-word}
+.tag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.a .tag{background:#fff}.b .tag{background:var(--b)}
+.score{font:800 64px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;margin-top:auto}
+.pm{display:flex;gap:6px}
+.pm button{min-width:44px;padding:0;background:#ffffff22;border-color:#ffffff40;color:#fff;font-size:22px}
+.cc footer{display:flex;gap:8px;padding-top:10px}
+.cc footer button{flex:1;background:#ffffff1c;border-color:#ffffff33;color:#fff}
+.cc footer button.go{background:var(--ball);color:#111;border-color:var(--ball)}
+.open{min-height:190px;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;color:#c9d8f2;border:3px dashed #ffffff55;border-radius:4px;background:#2a6fd640}
+.open b{font:700 26px "Barlow Condensed";color:#fff}
+.next{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.next h3{font-size:22px;margin-right:6px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600}
+.chip i{font-style:normal;color:var(--mute);margin-right:6px}
+.chip small{font-size:13px;color:var(--mute)}.chip.long{border:2px solid var(--b)}.chip.long small{color:var(--b);font-weight:700}
+.nx{color:#fff;font-size:15px;max-width:30ch}.nx b{color:var(--ball)}
+.clv{min-height:36px;padding:2px 8px;font-size:14px;background:#ffffff22;color:#fff;border-color:#ffffff44}.clv option{color:#111}
+.clvt{font-size:14px;background:#ffffff22;padding:3px 10px;border-radius:8px}
+.lv{display:inline-block;font:600 12px/1 Barlow;padding:3px 7px;border-radius:6px;vertical-align:2px;background:#fff;color:#17458e}
+.lv-N{background:var(--ball);color:#111}.lv-I{background:var(--b);color:#fff}
+.chip .lv-B,.list .lv-B{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.mode{background:var(--ball);color:#111;border-radius:16px;padding:20px;margin-bottom:20px}
+.mode h2{font-size:clamp(26px,4vw,36px)}.mode p{margin:4px 0 14px}
+.mbtn{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.mbtn button{background:#fff;color:#111;border:2px solid #111;text-align:left;padding:14px 16px;display:grid;gap:4px;height:auto}
+.mbtn b{font:700 24px "Barlow Condensed"}.mbtn span{font-weight:500;font-size:15px}
+</style>
+<main class="wrap" data-own>
+  <div id="authbox"></div>
+  <div id="mebar"></div>
+  <section id="v-courts"></section>
+  <section id="v-players" hidden></section>
+  <section id="v-ranks" hidden></section>
+  <section id="v-hist" hidden></section>
+  <section id="v-setup" hidden></section>
+</main>
+
+<style data-own>
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px}
+@media(max-width:900px){.row2{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h2{font-size:28px;margin-bottom:10px}
+textarea{width:100%;min-height:96px;resize:vertical}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:10px 0;border-top:1px solid var(--line)}
+.list .top{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.list .n{flex:1 1 auto;font-weight:700;font-size:17px;overflow-wrap:break-word;word-break:normal;white-space:normal}
+.list .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.list select{min-height:38px;padding:4px 8px;font-size:15px}
+.gm{font-size:14px;color:var(--mute);margin-right:auto}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.st{font-size:14px;padding:2px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.st.play{background:var(--court);color:#fff;border-color:var(--court)}
+.st.wait{background:var(--ball);color:#111;border-color:var(--ball)}
+.list button{min-height:38px;padding:0 12px;font-size:14px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.top td:first-child{color:var(--court);font-weight:800}
+.rk{font:800 22px "Barlow Condensed"}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--court)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.form label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.chk{display:flex!important;align-items:center;gap:10px}
+.chk input{width:22px;height:22px;min-height:0}
+.danger{color:var(--b);border-color:var(--b)}
+.lvpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.lvpick label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer;text-align:center}
+.lvpick input{position:absolute;opacity:0}
+.lvpick label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lvpick label:has(input:focus-visible){outline:3px solid var(--ball)}
+.filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mebar{background:var(--ball);color:#111;border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.mebar select{background:#fff;color:#111;border-color:#111}.mebar b{font:700 20px "Barlow Condensed"}
+.upnext{background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-weight:700;font-size:18px}
+#turn{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#16a34a;color:#fff;text-align:center;padding:24px;animation:flash .9s steps(2) infinite}
+#turn[hidden]{display:none}#turn .tk{font:800 clamp(40px,10vw,72px)/1 "Barlow Condensed";margin:0 0 10px}
+#turn b{display:block;font:800 clamp(30px,8vw,56px)/1.1 "Barlow Condensed"}#turn p{font-size:18px}
+#turn button{background:#fff;color:#0b5e2a;border:0;font-size:20px;min-height:56px;padding:0 32px;margin-top:10px}
+@keyframes flash{50%{background:#0b5e2a}}
+.authf{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.authf b{font:700 20px "Barlow Condensed"}.authf span{font-size:14px;color:var(--mute);flex-basis:100%}.authf input{flex:1 1 180px}
+.authok{font-size:14px;color:var(--mute);margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.authok button{min-height:34px;font-size:14px}
+.credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+#qrd{border:0;border-radius:16px;padding:20px;width:min(440px,94vw);background:var(--bg);color:var(--ink)}#qrd::backdrop{background:#000a}#qrd>div:last-child{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#qrbox svg{width:100%;height:auto;max-width:360px}
+#dlg{border:0;border-radius:16px;padding:20px;max-width:380px;background:var(--bg);color:var(--ink)}
+#dlg::backdrop{background:#0008}
+#dlg div{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@media(max-width:600px){table{font-size:14px}.hide-s{display:none}}
+</style>
+<footer class="credit" data-own><div class="wrap">Developed by Neyo Japano</div></footer>
+<div id="turn" hidden data-own><div><p class="tk">It's your turn</p><b id="turnt"></b><p id="turnp">Head to the court now.</p><button id="turnok">Got it</button></div></div>
+<div id="toast" role="status" data-own></div>
+<dialog id="qrd" data-own><h2 style="font-size:30px">Watch the courts live</h2><p style="margin:4px 0 12px">Scan to see courts, the line and rankings on your phone. Pick your name there to get alerted when it's your turn.</p><div id="qrbox" style="background:#fff;padding:10px;border-radius:12px;display:grid;place-items:center"></div><p id="qrurl" style="font-size:14px;overflow-wrap:anywhere;margin:10px 0 0"></p><div><button id="qrcopy">Copy link</button><button id="qrclose" class="go">Close</button></div></dialog>
+<dialog id="dlg" data-own><p id="dlgt"></p><div><button id="dlgno">Cancel</button><button id="dlgok" class="go">OK</button></div></dialog>
+
+<script type="application/json" id="state" data-own>{"name":"Saturday Open Play","brand":"Open Play Hub","mode":null,"ncourts":3,"toWin":11,"limit":20,"seq":0,"players":[],"courts":[],"hist":[]}</script>
+
+<script data-own>
+// ===== SETUP: paste your Firebase web config here (see README). Leave null to run on one device only. =====
+window.FIREBASE_CONFIG = null;
+// Example:
+// window.FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", databaseURL: "https://...firebaseio.com", projectId: "...", appId: "..." };
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" data-own></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" data-own></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" data-own></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" data-own></script>
+<script data-own>
+{
+const $=id=>document.getElementById(id);
+const OWN=[...document.querySelectorAll('[data-own]')].map(e=>({head:e.parentNode===document.head,html:e.id==='state'?null:e.outerHTML}));
+let S=JSON.parse($('state').textContent);
+let ro=false,tab="courts",pubT=null,rf="all";
+try{tab=localStorage.getItem('op-tab')||'courts'}catch(e){}
+if(location.hash==='#live'){ro=true;document.body.classList.add('ro')}
+
+const LV={B:'Beginner',N:'Novice',I:'Intermediate'},LR={B:0,N:1,I:2};
+const lv=id=>P(id).lvl||'N';
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=id=>S.players.find(p=>p.id===id)||{name:'?'};
+const onCourt=()=>new Set(S.courts.filter(Boolean).flatMap(c=>[...c.a,...c.b]));
+function stats(){
+  const m={};S.players.forEach(p=>m[p.id]={w:0,l:0,pf:0,pa:0,g:0});
+  for(const h of S.hist){
+    const aw=h.sa>h.sb;
+    for(const [ids,f,a,won] of [[h.a,h.sa,h.sb,aw],[h.b,h.sb,h.sa,!aw]])for(const id of ids){const s=m[id];if(!s)continue;s.g++;s.pf+=f;s.pa+=a;won?s.w++:s.l++}
+  }
+  return m;
+}
+function queue(){
+  const busy=onCourt(),st=stats();
+  return S.players.filter(p=>p.in&&!p.brk&&!busy.has(p.id)).sort((x,y)=>x.since-y.since||st[x.id].g-st[y.id].g);
+}
+function pairs(){const pc={},oc={},k=(x,y)=>x<y?x+'-'+y:y+'-'+x,inc=(o,x,y)=>o[k(x,y)]=(o[k(x,y)]||0)+1;
+  for(const h of S.hist){inc(pc,...h.a);inc(pc,...h.b);for(const x of h.a)for(const y of h.b)inc(oc,x,y)}
+  return{p:(x,y)=>pc[k(x,y)]||0,o:(x,y)=>oc[k(x,y)]||0}}
+const PT=id=>{const p=S.players.find(x=>x.id===id);return p&&p.pt&&S.players.some(x=>x.id===p.pt)?p.pt:0};
+const LIM=2; // after being passed over this many times, a player must go on next
+// Pick the 4 players for court i. Separated: all 4 share one level. Mixed: 2 lower + 2 higher,
+// so each team gets one of each. A locked pair plays together and faces two players of the same levels.
+function pickGroup(i,ex){
+  const cl=S.mode==='sep'&&S.clv?S.clv[i]:'';
+  const q=queue().filter(p=>!ex||!ex.has(p.id)).slice(0,16),n=q.length;if(n<4||!S.mode)return null;
+  const pos=new Map(q.map((p,j)=>[p.id,j])),ids=new Set(q.map(p=>p.id));
+  const over=q.filter(p=>(p.skips||0)>=LIM&&(!cl||(p.lvl||'N')===cl)).map(p=>p.id);
+  let best=null,bs=1e9;
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)for(let d=c+1;d<n;d++){
+    const g=[q[a],q[b],q[c],q[d]],gi=new Set(g.map(p=>p.id));
+    let ok=true,lock=null;
+    for(const p of g){const pt=PT(p.id);if(pt){if(!gi.has(pt)){ok=false;break}lock=[p.id,pt]}}
+    if(!ok)continue;
+    const R=p=>LR[p.lvl||'N'];
+    if(cl&&g.some(p=>(p.lvl||'N')!==cl))continue;
+    if(lock){const rest=g.filter(p=>!lock.includes(p.id));const a1=lock.map(id=>LR[lv(id)]).sort().join(),a2=rest.map(R).sort().join();if(a1!==a2)continue}
+    else{const r=g.map(R).sort();
+      if(S.mode==='sep'){if(r[0]!==r[3])continue}
+      else if(!(r[0]===r[1]&&r[2]===r[3]&&r[1]<r[2]))continue}
+    let s=a+b+c+d;
+    if(S.mode==='mix'&&!lock){const r=g.map(R).sort();if(r[2]-r[1]>1)s+=4}
+    for(const id of over)if(!gi.has(id))s+=100;
+    if(s<bs){bs=s;best=g}
+  }
+  return best;
+}
+function makeTeams(four){
+  const X=pairs(),st=stats(),ids=four.map(x=>x.id);let opts;
+  const lock=ids.find(id=>PT(id)&&ids.includes(PT(id)));
+  if(lock){const t=[lock,PT(lock)];opts=[[t,ids.filter(x=>!t.includes(x))]]}
+  else if(S.mode==='mix'){const s=ids.slice().sort((x,y)=>LR[lv(x)]-LR[lv(y)]);opts=[[[s[0],s[2]],[s[1],s[3]]],[[s[0],s[3]],[s[1],s[2]]]]}
+  else{const[p,q,r,t]=ids;opts=[[[p,q],[r,t]],[[p,r],[q,t]],[[p,t],[q,r]]]}
+  const wr=id=>{const s=st[id];return s.g?s.w/s.g:.5};
+  const cost=([A,B])=>X.p(...A)*10+X.p(...B)*10+A.reduce((s,x)=>s+B.reduce((t,y)=>t+X.o(x,y),0),0)*3+Math.abs(wr(A[0])+wr(A[1])-wr(B[0])-wr(B[1]))*4;
+  return opts.reduce((b,o)=>cost(o)<cost(b)?o:b);
+}
+// Who would go on each open court, courts in order, so two courts never preview the same players.
+function previews(){const ex=new Set(),out=[];for(let i=0;i<S.ncourts;i++){if(S.courts[i])continue;const g=pickGroup(i,ex);if(g){out[i]=g;g.forEach(p=>ex.add(p.id))}}return out}
+function fill(i){
+  const g=previews()[i];if(!g)return false;
+  const q=queue(),gi=new Set(g.map(p=>p.id)),last=Math.max(...g.map(p=>q.indexOf(p)));
+  q.forEach((p,j)=>{if(gi.has(p.id))p.skips=0;else if(j<last)p.skips=(p.skips||0)+1});
+  const [a,b]=makeTeams(g);
+  S.courts[i]={a,b,sa:0,sb:0,start:Date.now()};return true;
+}
+function startAll(){let n=0;for(let i=0;i<S.ncourts;i++)if(!S.courts[i]&&fill(i))n++;return n}
+const badge=id=>`<span class="lv lv-${lv(id)}">${LV[lv(id)]}</span>`;
+
+
+function build(){
+  const json=JSON.stringify(S).replace(/</g,'\\u003c');
+  const st='<script type="application/json" id="state" data-own>'+json+'<\/script>';
+  const h=OWN.filter(o=>o.head).map(o=>o.html).join('\n'),b=OWN.filter(o=>!o.head).map(o=>o.html??st).join('\n');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n'+h+'\n</head>\n<body>\n'+b+'\n</body>\n</html>';
+}
+function save(now){render();clearTimeout(pubT);pubT=setTimeout(push,now?0:300)}
+// Saves go to Firebase when it's set up (every open phone updates live), otherwise to this device.
+let fdb=null,fref=null,user=null;
+function push(){
+  clearTimeout(pubT);
+  if(fref&&user){fref.set(JSON.stringify(S)).catch(e=>toast('Could not save: '+(e.code||e.message)))}
+  else{try{localStorage.setItem('op-state',JSON.stringify(S))}catch(e){}}
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+function ask(t){return new Promise(r=>{const d=$('dlg');$('dlgt').textContent=t;d.showModal();$('dlgok').onclick=()=>{d.close();r(true)};$('dlgno').onclick=()=>{d.close();r(false)}})}
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m+' min'};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+
+function rCourts(){
+  const q=queue(),pv=previews(),can=pv.some(Boolean);let h='';
+  const why=!S.mode?'Choose a format above':q.length<4?`Need 4 checked-in players waiting (${q.length} now)`:S.mode==='sep'?'Need 4 waiting players of the same level':'Need 2 lower and 2 higher-level players waiting';
+  for(let i=0;i<S.ncourts;i++){
+    const c=S.courts[i];
+    if(!c){const g=pv[i],cl=(S.clv||[])[i]||'';
+      const lsel=S.mode==='sep'&&!ro?`<select class="ctl clv" data-clv="${i}" aria-label="Level for Court ${i+1}"><option value="">Any level</option>${Object.keys(LV).map(k=>`<option value="${k}"${cl===k?' selected':''}>${LV[k]} only</option>`).join('')}</select>`:(cl?`<span class="clvt">${LV[cl]} court</span>`:'');
+      let body;
+      if(g){const[a,b]=makeTeams(g),nm=t=>t.map(id=>esc(P(id).name)).join(' & ');body=`<span class="nx">Next up: <b>${nm(a)}</b> vs <b>${nm(b)}</b></span><button class="go ctl" data-fill="${i}">Start game</button>`}
+      else body=`<span>${cl?`Need 4 waiting ${LV[cl].toLowerCase()} players`:why}</span>`;
+      h+=`<div class="cc"><header><h3>Court ${i+1}</h3>${lsel}</header><div class="open"><b>Open</b>${body}</div></div>`;continue}
+    const side=(k,ids,sc)=>`<div class="side ${k}">${ids.map(id=>`<div class="nm"><span class="tag"></span>${esc(P(id).name)} ${badge(id)}</div>`).join('')}<div class="score">${sc}</div><div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div>`;
+    h+=`<div class="cc"><header><h3>Court ${i+1}</h3><span class="clock" data-start="${c.start}">00:00</span></header><div class="otw">⚠ Over ${S.limit} minutes</div><div class="surf">${side('a',c.a,c.sa)}${side('b',c.b,c.sb)}</div><footer class="ctl"><button data-cancel="${i}">Cancel game</button><button class="go" data-done="${i}">Finish & record</button></footer></div>`;
+  }
+  const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
+  const pick=!S.mode?`<div class="mode ctl"><h2>How are you running today's open play?</h2><p>Pick a format before the first game. You can change it later in Settings.</p><div class="mbtn"><button data-mode="sep"><b>Separated skills</b><span>All 4 players on a court share one level: novice with novice, beginner with beginner.</span></button><button data-mode="mix"><b>Mixed category</b><span>Each team pairs a lower and a higher level, like beginner + novice vs beginner + novice.</span></button></div></div>`:'';
+  const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
+  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. The longest-waiting players go on first, as long as the levels fit.</p>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
+  $('v-courts').innerHTML=`${pick}${fmt}<div class="courts">${h}</div><div class="next"><h3>Up next</h3>${nx}</div>`;
+  tick();
+}
+function rPlayers(){
+  const busy=new Map();S.courts.forEach((c,i)=>c&&[...c.a,...c.b].forEach(id=>busy.set(id,i+1)));
+  const q=queue(),pos=new Map(q.map((p,i)=>[p.id,i+1])),st=stats();
+  const li=S.players.slice().sort((a,b)=>(b.in-a.in)||a.name.localeCompare(b.name)).map(p=>{
+    const s=busy.has(p.id)?`<span class="st play">Court ${busy.get(p.id)}</span>`:p.in&&p.brk?`<span class="st">On break, keeps place</span>`:p.in?`<span class="st wait">#${pos.get(p.id)} in line · ${ago(p.since)}</span>`:`<span class="st">Not checked in</span>`;
+    const psel=ro?(PT(p.id)?`<span class="gm">Partner: ${esc(P(PT(p.id)).name)}</span>`:''):`<select class="ctl" data-pt="${p.id}" aria-label="Locked partner for ${esc(p.name)}"><option value="">No locked partner</option>${S.players.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}"${PT(p.id)===x.id?' selected':''}>Partner: ${esc(x.name)}</option>`).join('')}</select>`;
+    const sel=ro?badge(p.id):`<select class="ctl" data-lvl="${p.id}" aria-label="Level for ${esc(p.name)}">${Object.keys(LV).map(k=>`<option value="${k}"${lv(p.id)===k?' selected':''}>${LV[k]}</option>`).join('')}</select>`;
+    return `<li><div class="top"><span class="n">${esc(p.name)}</span>${s}</div><div class="acts">${sel}${psel}<span class="gm">${st[p.id].g} games</span>${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}<button class="ctl ${p.in?'':'go'}" data-tog="${p.id}">${p.in?'Check out':'Check in'}</button><button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`}).join('');
+  const n=S.players.filter(p=>p.in).length,cnt=k=>S.players.filter(p=>p.in&&(p.lvl||'N')===k).length;
+  const notIn=S.players.filter(p=>!p.in).length;
+  $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
+}
+function rRanks(){
+  const st=stats();
+  const fb=`<div class="filt">${[['all','All levels'],...Object.entries(LV)].map(([k,t])=>`<button data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`).join('')}</div>`;
+  const rows=S.players.filter(p=>st[p.id].g&&(rf==='all'||(p.lvl||'N')===rf)).map(p=>({p,...st[p.id],pct:st[p.id].w/st[p.id].g,d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.pct-x.pct||y.d-x.d);
+  $('v-ranks').innerHTML=fb+(rows.length?`<p class="note">Ranked by wins, then win rate, then point difference.</p><table><thead><tr><th>#</th><th>Player</th><th class="num">W–L</th><th class="num">Win %</th><th class="num">+/−</th><th class="num hide-s">Games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<3?'top':''}"><td class="rk">${i+1}</td><td><b>${esc(r.p.name)}</b> ${badge(r.p.id)}<div class="bar"><i style="width:${Math.round(r.pct*100)}%"></i></div></td><td class="num">${r.w}–${r.l}</td><td class="num">${Math.round(r.pct*100)}%</td><td class="num">${r.d>0?'+':''}${r.d}</td><td class="num hide-s">${r.g}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Rankings appear after the first finished game.</p>');
+}
+function rHist(){
+  const h=S.hist.slice().reverse();
+  $('v-hist').innerHTML=h.length?`<table><thead><tr><th>Time</th><th>Court</th><th>Team 1</th><th class="num">Score</th><th>Team 2</th><th class="num hide-s">Length</th><th class="ctl"></th></tr></thead><tbody>${h.map(g=>{const nm=ids=>ids.map(id=>esc(P(id).name)).join(' & ');const aw=g.sa>g.sb;return`<tr><td>${clock(g.end)}</td><td>${g.court}</td><td${aw?' style="font-weight:700"':''}>${nm(g.a)}</td><td class="num"><b>${g.sa}–${g.sb}</b></td><td${!aw?' style="font-weight:700"':''}>${nm(g.b)}</td><td class="num hide-s">${mmss(g.end-g.start)}</td><td class="ctl"><button data-hdel="${g.id}" style="min-height:36px;font-size:14px">Delete</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Finished games show up here.</p>';
+}
+function rSetup(){
+  $('v-setup').innerHTML=`<div class="box"><h2>Session settings</h2><form id="setf" class="form"><label>Queue name (small line at the top)<input id="s-brand" value="${esc(S.brand||'Open Play Hub')}" maxlength="50"></label><label>Open play name (big title)<input id="s-name" value="${esc(S.name)}" maxlength="60"></label><label>Format<select id="s-mode"><option value="">Ask me at the start</option><option value="sep"${S.mode==='sep'?' selected':''}>Separated skills</option><option value="mix"${S.mode==='mix'?' selected':''}>Mixed category</option></select></label><label>Number of courts<input id="s-nc" type="number" min="1" max="16" value="${S.ncourts}"></label><label>Points to win<input id="s-tw" type="number" min="1" max="50" value="${S.toWin}"></label><label>Time limit in minutes (court glows red after this, 0 = off)<input id="s-lim" type="number" min="0" max="120" value="${S.limit}"></label><div style="align-self:end"><button class="go" style="width:100%">Save settings</button></div></form></div><div class="box" style="margin-top:16px"><h2>Start fresh</h2><p class="note">For a new session: keep your player list but clear games and check everyone out, or wipe everything.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="newgames">New session, keep player list</button><button id="wipe" class="danger">Wipe everything</button></div></div><div class="box" style="margin-top:16px"><h2>Live view for spectators</h2><p class="note">Tap <b>Share / QR</b> to show a QR code players can scan. It opens the live view: courts, the line and rankings, with no controls. Anyone with the link can watch. Only the signed-in organizer can make changes.</p></div>`;
+}
+function render(){
+  $('title').textContent=S.name;$('brand').textContent=S.brand||'Open Play Hub';document.title=S.brand||'Open Play Hub';
+  const q=queue().length,pl=onCourt().size;
+  $('sub').textContent=`${S.ncourts} courts · games to ${S.toWin}${S.limit?` · ${S.limit} min limit`:''}${ro?' · live view':''}`;
+  $('stats').innerHTML=`<div><b>${S.players.filter(p=>p.in).length}</b><span>Checked in</span></div><div><b>${pl}</b><span>Playing</span></div><div><b>${q}</b><span>Waiting</span></div><div><b>${S.hist.length}</b><span>Games</span></div>`;
+  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===tab);
+  for(const t of['courts','players','ranks','hist','setup'])$('v-'+t).hidden=t!==tab;
+  rCourts();rPlayers();rRanks();rHist();if(!ro)rSetup();rMe();
+}
+// Live view: a viewer picks their name; when they're put on a court the whole screen flashes green.
+let me=0;try{me=+localStorage.getItem('op-me')||0}catch(e){}
+function rMe(){
+  const bar=$('mebar');if(!ro){bar.innerHTML='';bar.className='';return}
+  const pl=S.players.filter(p=>p.in).sort((a,b)=>a.name.localeCompare(b.name));
+  bar.className='mebar';
+  bar.innerHTML=`<b>${me&&S.players.some(p=>p.id===me)?'Alerts on for '+esc(P(me).name):'Get alerted when it\'s your turn'}</b><select id="mesel" aria-label="Your name"><option value="">Pick your name</option>${pl.map(p=>`<option value="${p.id}"${p.id===me?' selected':''}>${esc(p.name)}</option>`).join('')}</select><span style="font-size:14px">Keep this page open with the screen on.</span>`;
+  let note='';
+  if(me){const ci=S.courts.findIndex(c=>c&&[...c.a,...c.b].includes(me));
+    if(ci>=0){const c=S.courts[ci];let ack='';try{ack=localStorage.getItem('op-ack')||''}catch(e){}
+      if(ack!==String(c.start)&&Date.now()-c.start<15*60000){const mate=(c.a.includes(me)?c.a:c.b).find(x=>x!==me);
+        $('turnt').textContent='Court '+(ci+1);$('turnp').textContent=mate?'You\'re with '+P(mate).name+'. Head to the court now.':'Head to the court now.';
+        $('turn').dataset.k=c.start;if($('turn').hidden){$('turn').hidden=false;document.title='Your turn: Court '+(ci+1)}}
+      note=`<div class="upnext">You're playing on Court ${ci+1}</div>`}
+    else{const pv=previews(),ni=pv.findIndex(g=>g&&g.some(p=>p.id===me));if(ni>=0)note=`<div class="upnext">Get ready: you're next on Court ${ni+1}</div>`}}
+  bar.insertAdjacentHTML('afterend','');$('upn')?.remove();if(note){bar.insertAdjacentHTML('afterend',note.replace('class="upnext"','class="upnext" id="upn"'))}
+}
+function tick(){for(const e of document.querySelectorAll('.clock[data-start]')){const el=Date.now()-+e.dataset.start,o=!!S.limit&&el>S.limit*60000;e.textContent=mmss(el);e.classList.toggle('over',o);e.closest('.cc')?.classList.toggle('over',o)}}
+setInterval(tick,1000);
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='qrbtn'){const u=location.href.split('#')[0]+'#live';$('qrurl').textContent=u;
+    if(window.qrcode){const q=qrcode(0,'M');q.addData(u);q.make();$('qrbox').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}else $('qrbox').textContent='QR code could not load. Share the link below instead.';
+    $('qrd').showModal();return}
+  if(b.id==='qrclose'){$('qrd').close();return}
+  if(b.id==='turnok'){try{localStorage.setItem('op-ack',$('turn').dataset.k||'')}catch(x){}$('turn').hidden=true;document.title=S.brand||'Open Play Hub';return}
+  if(b.id==='qrcopy'){navigator.clipboard?.writeText($('qrurl').textContent).then(()=>toast('Link copied'),()=>toast('Copy blocked. Select the link and copy it.'));return}
+  if(d.t){tab=d.t;try{localStorage.setItem('op-tab',tab)}catch(x){}render();return}
+  if(d.rf){rf=d.rf;rRanks();return}
+  if(ro)return;
+  if(d.mode){S.mode=d.mode;save(true);toast(d.mode==='sep'?'Separated skills: same level on each court':'Mixed category: lower + higher on each team')}
+  else if(b.id==='startall'){const n=startAll();save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
+  else if(d.fill){if(fill(+d.fill))save(true);else toast('Not enough waiting players whose levels fit')}
+  else if(d.sc){const[i,k,v]=d.sc.split(',');const c=S.courts[+i];const key='s'+k;c[key]=Math.max(0,c[key]+ +v);save()}
+  else if(d.done){const i=+d.done,c=S.courts[i];if(c.sa===c.sb){toast('Scores are tied. Add the winning point first.');return}
+    const now=Date.now();S.hist.push({id:++S.seq,court:i+1,a:c.a,b:c.b,sa:c.sa,sb:c.sb,start:c.start,end:now});
+    [...c.a,...c.b].forEach((id,j)=>{const p=S.players.find(x=>x.id===id);if(p)p.since=now+j});S.courts[i]=null;save(true);toast(`Court ${i+1}: ${c.sa}–${c.sb} recorded`)}
+  else if(d.cancel){if(!await ask(`Cancel the game on Court ${+d.cancel+1}? The 4 players go back to the front of the line and nothing is recorded.`))return;
+    const c=S.courts[+d.cancel],t=Math.min(Date.now(),...S.players.map(p=>p.since))-10;[...c.a,...c.b].forEach((id,j)=>{const p=S.players.find(x=>x.id===id);if(p)p.since=t+j});S.courts[+d.cancel]=null;save(true)}
+  else if(d.brk){const p=S.players.find(x=>x.id===+d.brk);p.brk=!p.brk;save();toast(p.brk?`${p.name} is on break and keeps their place`:`${p.name} is back in line`)}
+  else if(d.tog){const p=S.players.find(x=>x.id===+d.tog);p.in=!p.in;p.brk=false;p.skips=0;if(p.in)p.since=Date.now();save()}
+  else if(b.id==='allin'){const n=Date.now();S.players.filter(p=>!p.in).forEach((p,j)=>{p.in=true;p.since=n+j});save()}
+  else if(d.del){const id=+d.del;if(onCourt().has(id)){toast('That player is on a court right now');return}const p=P(id);if(!await ask(`Remove ${p.name} from the list? Their past games stay in History.`))return;S.players=S.players.filter(x=>x.id!==id);S.players.forEach(x=>{if(x.pt===id)x.pt=0});save()}
+  else if(d.hdel){if(!await ask('Delete this game? Rankings will update.'))return;S.hist=S.hist.filter(g=>g.id!==+d.hdel);save()}
+  else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0});S.clv=[];tab='courts';save(true)}
+  else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;tab='courts';save(true)}
+});
+document.addEventListener('change',e=>{if(e.target.id==='mesel'){me=+e.target.value||0;try{localStorage.setItem('op-me',String(me))}catch(x){}rMe();if(me)toast('You\'ll be alerted when it\'s your turn');return}
+  if(ro)return;const ds=e.target.dataset||{};
+  if(ds.clv!==undefined){S.clv=S.clv||[];S.clv[+ds.clv]=e.target.value;save();return}
+  if(ds.pt){const p=S.players.find(x=>x.id===+ds.pt),v=+e.target.value||0;
+    if(p.pt){const o=S.players.find(x=>x.id===p.pt);if(o&&o.pt===p.id)o.pt=0}
+    p.pt=v;if(v){const o=S.players.find(x=>x.id===v);if(o.pt){const z=S.players.find(x=>x.id===o.pt);if(z)z.pt=0}o.pt=p.id}
+    save();toast(v?`${p.name} and ${P(v).name} will always play together`:`${p.name} has no locked partner`);return}
+  const id=ds.lvl;if(!id)return;const p=S.players.find(x=>x.id===+id);if(p){p.lvl=e.target.value;save()}});
+document.addEventListener('submit',e=>{
+  e.preventDefault();if(ro)return;
+  if(e.target.id==='addf'){
+    const names=$('addn').value.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);if(!names.length)return;
+    let added=0,upd=0;const L=(document.querySelector('input[name=lvl]:checked')||{}).value||'N';
+    names.forEach(n=>{const ex=S.players.find(p=>p.name.toLowerCase()===n.toLowerCase());if(ex){ex.lvl=L;upd++}else{S.players.push({id:++S.seq,name:n.slice(0,40),lvl:L,in:false,since:0});added++}});
+    $('addn').value='';save();toast(`${added} added to the list${upd?`, ${upd} already there (level updated)`:''}`);
+  }
+  if(e.target.id==='setf'){
+    S.name=$('s-name').value.trim()||'Open Play';S.brand=$('s-brand').value.trim()||'Open Play Hub';S.ncourts=Math.min(16,Math.max(1,+$('s-nc').value||1));S.toWin=Math.max(1,+$('s-tw').value||11);S.limit=Math.max(0,+$('s-lim').value||0);S.mode=$('s-mode').value||null;
+    S.courts=S.courts.slice(0,S.ncourts);save(true);toast('Settings saved');
+  }
+});
+
+// Organizer sign-in (only when Firebase is set up and this isn't the #live view)
+function rAuth(){
+  const box=$('authbox');if(!box)return;
+  if(!fdb||location.hash==='#live'){box.innerHTML='';return}
+  box.innerHTML=user?`<div class="authok">Signed in as organizer (${esc(user.email||'')}) <button id="signout">Sign out</button></div>`
+   :`<form id="authf" class="authf"><b>Organizer sign-in</b><span>Anyone can watch. Sign in to check players in and run courts.</span><input id="aem" type="email" placeholder="Email" autocomplete="username" required><input id="apw" type="password" placeholder="Password" autocomplete="current-password" required><button class="go">Sign in</button></form>`;
+}
+function setRO(v){ro=v;document.body.classList.toggle('ro',v)}
+function boot(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(cfg&&window.firebase){
+    try{
+      firebase.initializeApp(cfg);fdb=firebase.database();fref=fdb.ref('openplay/state');
+      setRO(true);
+      fref.on('value',snap=>{const v=snap.val();if(typeof v==='string'){try{S=JSON.parse(v)}catch(e){}}render()},e=>toast('Could not load live data: '+(e.code||e.message)));
+      firebase.auth().onAuthStateChanged(u=>{user=u;setRO(!u||location.hash==='#live');rAuth();render()});
+    }catch(e){fdb=null;toast('Firebase setup error: '+e.message)}
+  }else{
+    try{const l=localStorage.getItem('op-state');if(l)S=JSON.parse(l)}catch(e){}
+  }
+  rAuth();render();
+}
+document.addEventListener('submit',e=>{if(e.target.id!=='authf')return;e.preventDefault();
+  firebase.auth().signInWithEmailAndPassword($('aem').value.trim(),$('apw').value).then(()=>toast('Signed in'),err=>toast('Sign-in failed: '+(err.code||err.message)))},true);
+document.addEventListener('click',e=>{if(e.target.id==='signout'){firebase.auth().signOut()}},true);
+boot();
+}
+</script>
+</body>
+</html>
