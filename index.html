@@ -211,6 +211,12 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .open{min-height:120px;border:2px dashed #ffffff33;background:none;border-radius:12px}
 .list li.playing{background:color-mix(in srgb,var(--court) 16%,transparent);border-top-color:transparent;border-left:6px solid var(--court);border-radius:12px;padding:10px 12px;margin:6px 0}
 .list li.playing .st.play{font-weight:700;font-size:15px;padding:3px 12px}
+.list li{padding:10px 0}.list .top{display:flex;align-items:center;flex-wrap:nowrap;gap:8px}
+.list .n{flex:1 1 auto;min-width:0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:4px}.list .meta .st{font-size:13px;padding:2px 9px}.list .meta .gm{font-size:13px;margin:0}
+.list .more{flex:none;width:40px;min-width:40px;min-height:38px;padding:0;font-size:20px;line-height:1;border-radius:10px}.list .qk{flex:none;min-height:38px}
+.list li.exp .more{background:var(--ink);color:var(--bg)}.list .acts{margin-top:10px}
+.list li.playing{padding:10px 12px}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -252,7 +258,7 @@ window.FIREBASE_CONFIG = {
 const $=id=>document.getElementById(id);
 const OWN=[...document.querySelectorAll('[data-own]')].map(e=>({head:e.parentNode===document.head,html:e.id==='state'?null:e.outerHTML}));
 let S=JSON.parse($('state').textContent);
-let ro=false,tab="courts",pubT=null,rf="all";
+let openP=0,ro=false,tab="courts",pubT=null,rf="all";
 try{tab=localStorage.getItem('op-tab')||'courts'}catch(e){}
 if(location.hash==='#live'){ro=true;document.body.classList.add('ro')}
 
@@ -430,7 +436,8 @@ function rPlayers(){
     const s=busy.has(p.id)?`<span class="st play">Playing on Court ${busy.get(p.id)}</span>`:!ro&&asgOf(p.id)>=0&&!p.brk?`<span class="st asg">Assigned to Court ${asgOf(p.id)+1}</span>`:p.in&&p.brk?`<span class="st">${ro?'On break':'On break, keeps place'}</span>`:p.in?`<span class="st wait">#${pos.get(p.id)} in line · ${ago(p.since)}</span>`:p.done&&S.gpp&&st[p.id].g>=S.gpp?`<span class="st">Done: ${st[p.id].g} games</span>`:`<span class="st">Not checked in</span>`;
     const psel=ro?'':`<select class="ctl" data-pt="${p.id}" aria-label="Locked partner for ${esc(p.name)}"><option value="">No locked partner</option>${S.players.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}"${PT(p.id)===x.id?' selected':''}>Partner: ${esc(x.name)}</option>`).join('')}</select>`;
     const sel=ro?badge(p.id):`<select class="ctl" data-lvl="${p.id}" aria-label="Level for ${esc(p.name)}">${Object.keys(LV).map(k=>`<option value="${k}"${lv(p.id)===k?' selected':''}>${LV[k]}</option>`).join('')}</select>`;
-    return `<li${busy.has(p.id)?' class="playing"':''}><div class="top"><span class="n">${esc(p.name)}</span>${s}</div><div class="acts">${sel}${psel}${p.in&&p.cin?`<span class="gm" style="margin-right:0">In at ${clock(p.cin)}</span>`:''}<span class="gm">${S.gpp?`${st[p.id].g}/${S.gpp} games`:`${st[p.id].g} games`}</span>${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}<button class="ctl ${p.in?'':'go'}" data-tog="${p.id}">${p.in?'Check out':'Check in'}</button><button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`}).join('');
+    const open=openP===p.id,gm=S.gpp?`${st[p.id].g}/${S.gpp}`:`${st[p.id].g} game${st[p.id].g===1?'':'s'}`;
+    return `<li class="${busy.has(p.id)?'playing':''}${open?' exp':''}"><div class="top"><span class="n">${esc(p.name)}</span>${ro?'':!p.in?`<button class="ctl go qk" data-tog="${p.id}">Check in</button><button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`:`<button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`}</div><div class="meta">${badge(p.id)}${s}<span class="gm">${gm}</span></div>${open&&!ro?`<div class="acts">${sel}${psel}${p.in&&p.cin?`<span class="gm">In at ${clock(p.cin)}</span>`:''}${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}${p.in?`<button class="ctl" data-tog="${p.id}">Check out</button>`:''}<button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`:''}</li>`}).join('');
   const n=S.players.filter(p=>p.in).length,cnt=k=>S.players.filter(p=>p.in&&(p.lvl||'N')===k).length;
   const notIn=S.players.filter(p=>!p.in).length;
   $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
@@ -518,6 +525,7 @@ document.addEventListener('click',async e=>{
   if(b.id==='qrcopy'){navigator.clipboard?.writeText($('qrurl').textContent).then(()=>toast('Link copied'),()=>toast('Copy blocked. Select the link and copy it.'));return}
   if(d.t){tab=d.t;try{localStorage.setItem('op-tab',tab)}catch(x){}render();return}
   if(d.rf){rf=d.rf;rRanks();return}
+  if(d.more){openP=openP===+d.more?0:+d.more;rPlayers();return}
   if(ro)return;
   if(d.mode){S.mode=d.mode;S.rseed=(Math.random()*4294967295)>>>0;save(true);toast(d.mode==='sep'?'Separated skills: same level on each court':'Mixed category: lower + higher on each team')}
   else if(d.th){S.theme={...(S.theme||{}),p:d.th};save(true);toast('Theme: '+THEMES[d.th].n)}
