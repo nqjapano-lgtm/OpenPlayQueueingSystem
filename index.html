@@ -404,11 +404,12 @@ function rCourts(){
 function rPlayers(){
   const busy=new Map();S.courts.forEach((c,i)=>c&&[...c.a,...c.b].forEach(id=>busy.set(id,i+1)));
   const q=queue(),pos=new Map(q.map((p,i)=>[p.id,i+1])),st=stats();
-  const li=S.players.slice().sort((a,b)=>(b.in-a.in)||a.name.localeCompare(b.name)).map(p=>{
+  const ci=p=>p.cin||p.id;
+  const li=S.players.slice().sort((a,b)=>(b.in-a.in)||(a.in?ci(a)-ci(b):a.id-b.id)).map(p=>{
     const s=busy.has(p.id)?`<span class="st play">Court ${busy.get(p.id)}</span>`:!ro&&asgOf(p.id)>=0&&!p.brk?`<span class="st asg">Assigned to Court ${asgOf(p.id)+1}</span>`:p.in&&p.brk?`<span class="st">${ro?'On break':'On break, keeps place'}</span>`:p.in?`<span class="st wait">#${pos.get(p.id)} in line · ${ago(p.since)}</span>`:p.done&&S.gpp&&st[p.id].g>=S.gpp?`<span class="st">Done: ${st[p.id].g} games</span>`:`<span class="st">Not checked in</span>`;
     const psel=ro?'':`<select class="ctl" data-pt="${p.id}" aria-label="Locked partner for ${esc(p.name)}"><option value="">No locked partner</option>${S.players.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}"${PT(p.id)===x.id?' selected':''}>Partner: ${esc(x.name)}</option>`).join('')}</select>`;
     const sel=ro?badge(p.id):`<select class="ctl" data-lvl="${p.id}" aria-label="Level for ${esc(p.name)}">${Object.keys(LV).map(k=>`<option value="${k}"${lv(p.id)===k?' selected':''}>${LV[k]}</option>`).join('')}</select>`;
-    return `<li><div class="top"><span class="n">${esc(p.name)}</span>${s}</div><div class="acts">${sel}${psel}<span class="gm">${S.gpp?`${st[p.id].g}/${S.gpp} games`:`${st[p.id].g} games`}</span>${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}<button class="ctl ${p.in?'':'go'}" data-tog="${p.id}">${p.in?'Check out':'Check in'}</button><button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`}).join('');
+    return `<li><div class="top"><span class="n">${esc(p.name)}</span>${s}</div><div class="acts">${sel}${psel}${p.in&&p.cin?`<span class="gm" style="margin-right:0">In at ${clock(p.cin)}</span>`:''}<span class="gm">${S.gpp?`${st[p.id].g}/${S.gpp} games`:`${st[p.id].g} games`}</span>${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}<button class="ctl ${p.in?'':'go'}" data-tog="${p.id}">${p.in?'Check out':'Check in'}</button><button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`}).join('');
   const n=S.players.filter(p=>p.in).length,cnt=k=>S.players.filter(p=>p.in&&(p.lvl||'N')===k).length;
   const notIn=S.players.filter(p=>!p.in).length;
   $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
@@ -519,8 +520,8 @@ document.addEventListener('click',async e=>{
   else if(b.id==='asclr'){const id=+$('asd').dataset.p;for(const k of Object.keys(S.asg||{}))S.asg[k]=S.asg[k].filter(x=>x!==id);$('asd').close();save(true);toast('Assignment removed')}
   else if(b.id==='asx'){$('asd').close()}
   else if(d.brk){const p=S.players.find(x=>x.id===+d.brk);p.brk=!p.brk;save();toast(p.brk?`${p.name} is on break and keeps their place`:`${p.name} is back in line`)}
-  else if(d.tog){const p=S.players.find(x=>x.id===+d.tog);p.in=!p.in;p.brk=false;p.skips=0;if(p.in)p.done=false;if(p.in)p.since=Date.now();save()}
-  else if(b.id==='allin'){const n=Date.now();S.players.filter(p=>!p.in).forEach((p,j)=>{p.in=true;p.since=n+j});save()}
+  else if(d.tog){const p=S.players.find(x=>x.id===+d.tog);p.in=!p.in;p.brk=false;p.skips=0;if(p.in){p.done=false;p.cin=Date.now()}else delete p.cin;if(p.in)p.since=Date.now();save()}
+  else if(b.id==='allin'){const n=Date.now();S.players.filter(p=>!p.in).forEach((p,j)=>{p.in=true;p.since=n+j;p.cin=n+j});save()}
   else if(d.del){const id=+d.del;if(onCourt().has(id)){toast('That player is on a court right now');return}const p=P(id);if(!await ask(`Remove ${p.name} from the list? Their past games stay in History.`))return;S.players=S.players.filter(x=>x.id!==id);S.players.forEach(x=>{if(x.pt===id)x.pt=0});save()}
   else if(d.hed){const g=S.hist.find(x=>x.id===+d.hed);if(!g)return;const nm=ids=>ids.map(id=>P(id).name).join(' & ');
     $('hed').dataset.g=g.id;$('hena').textContent=nm(g.a);$('henb').textContent=nm(g.b);$('hesa').value=g.sa;$('hesb').value=g.sb;
@@ -530,7 +531,7 @@ document.addEventListener('click',async e=>{
     if(a>mx||c>mx){toast(`Scores can't go above ${mx}`);return}if(!a&&!c){toast('Enter the scores');return}if(a===c){toast('Scores can\'t be tied');return}
     g.sa=a;g.sb=c;$('hed').close();save(true);toast(`Score changed to ${a}–${c}`)}
   else if(d.hdel){if(!await ask('Delete this game? Rankings will update.'))return;S.hist=S.hist.filter(g=>g.id!==+d.hdel);save()}
-  else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0});S.clv=[];delete S.undo;tab='courts';save(true)}
+  else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0;delete p.cin});S.clv=[];delete S.undo;tab='courts';save(true)}
   else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;delete S.undo;tab='courts';save(true)}
 });
 document.addEventListener('focusin',e=>{if(e.target.dataset?.si)e.target.select()});
