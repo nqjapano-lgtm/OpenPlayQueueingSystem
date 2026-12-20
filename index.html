@@ -276,7 +276,7 @@ function freshSplits(ids,X){X=X||pairs();const ok=([x,y])=>PT(x)===y||!X.p(x,y);
 const LIM=2; // after being passed over this many times, a player must go on next
 // Pick the 4 players for court i. Separated: all 4 share one level. Mixed: 2 lower + 2 higher,
 // so each team gets one of each. A locked pair plays together and faces two players of the same levels.
-function pickGroup(i,ex,must){must=must||[];
+function pickGroup(i,ex,must,loose){must=must||[];
   const cl=S.mode==='sep'&&S.clv?S.clv[i]:'';
   const mi=new Set(must.map(p=>p.id)),q=[...must,...queue().filter(p=>!mi.has(p.id)&&(!ex||!ex.has(p.id)))].slice(0,16),n=q.length;if(n<4||!S.mode)return null;
   const pos=new Map(q.map((p,j)=>[p.id,j])),ids=new Set(q.map(p=>p.id));
@@ -294,9 +294,9 @@ function pickGroup(i,ex,must){must=must||[];
     if(lock){const rest=g.filter(p=>!lock.includes(p.id));const a1=lock.map(id=>LR[lv(id)]).sort().join(),a2=rest.map(R).sort().join();if(a1!==a2)continue}
     else{const r=g.map(R).sort();
       if(S.mode==='sep'){if(r[0]!==r[3])continue}
-      else{if(!(r[0]===r[1]&&r[2]===r[3]&&r[1]<r[2]))continue;if(!freshSplits(g.map(p=>p.id),XP).some(([A,B])=>LR[lv(A[0])]!==LR[lv(A[1])]&&LR[lv(B[0])]!==LR[lv(B[1])]))continue}}
-    if(!freshSplits(g.map(p=>p.id),XP).length)continue;
-    let s=a+b+c+d+RJ()*2.5;
+      else{if(!(r[0]===r[1]&&r[2]===r[3]&&r[1]<r[2]))continue;if(!loose&&!freshSplits(g.map(p=>p.id),XP).some(([A,B])=>LR[lv(A[0])]!==LR[lv(A[1])]&&LR[lv(B[0])]!==LR[lv(B[1])]))continue}}
+    if(!loose&&!freshSplits(g.map(p=>p.id),XP).length)continue;
+    let s=a+b+c+d+RJ()*(S.shuf?7:2.5);
     for(const p of g){const l=LGp[p.id];if(l&&gi.has(l.pt)&&PT(p.id)!==l.pt)s+=4}
     if(S.mode==='mix'&&!lock){const r=g.map(R).sort();if(r[2]-r[1]>1)s+=4}
     for(const id of over)if(!gi.has(id))s+=100;
@@ -310,7 +310,7 @@ function pickGroup(i,ex,must){must=must||[];
     for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)for(let d=c+1;d<n;d++){
       const g=[q[a],q[b],q[c],q[d]],gi=new Set(g.map(p=>p.id));if(!gi.has(top))continue;
       if(g.some(p=>PT(p.id)&&!gi.has(PT(p.id))))continue;
-      if(!freshSplits(g.map(p=>p.id),XP).length)continue;
+      if(!loose&&!freshSplits(g.map(p=>p.id),XP).length)continue;
       const L=g.map(p=>LR[p.lvl||'N']),sp=[[0,1,2,3],[0,2,1,3],[0,3,1,2]];
       const imb=Math.min(...sp.map(([w,x,y,z])=>Math.abs(L[w]+L[x]-L[y]-L[z])*2+(L[w]===L[x]?1:0)+(L[y]===L[z]?1:0)));
       let s=imb*20+a+b+c+d;for(const id of over)if(!gi.has(id))s+=100;
@@ -318,19 +318,23 @@ function pickGroup(i,ex,must){must=must||[];
     }
     if(rb)best=rb;
   }
+  if(!best&&!loose&&!must.length)return pickGroup(i,ex,must,true);
   if(!best&&must.length)best=q.slice(0,4);
+  if(best&&loose)best.loose=true;
   return best;
 }
 function makeTeams(four){
   const X=pairs(),st=stats(),ids=four.map(x=>x.id);let opts;
   const lock=ids.find(id=>PT(id)&&ids.includes(PT(id)));
   if(lock){const t=[lock,PT(lock)];opts=[[t,ids.filter(x=>!t.includes(x))]]}
-  else{const f=freshSplits(ids,X);opts=f.length?f:splits(ids)}
+  else{const f=freshSplits(ids,X),all=splits(ids);
+    if(S.mode==='mix'){const ok=([A,B])=>LR[lv(A[0])]!==LR[lv(A[1])]&&LR[lv(B[0])]!==LR[lv(B[1])],fb=f.filter(ok),ab=all.filter(ok);opts=fb.length?fb:ab.length?ab:f.length?f:all}
+    else opts=f.length?f:all}
   const wr=id=>{const s=st[id];return s.g?s.w/s.g:.5};
   const L=id=>LR[lv(id)],bal=([A,B])=>S.mode==='mix'?Math.abs(L(A[0])+L(A[1])-L(B[0])-L(B[1]))*100+((L(A[0])===L(A[1]))+(L(B[0])===L(B[1])))*30:0;
   const LG=lastGame(),R=rng(S.hist.length,...ids.slice().sort((x,y)=>x-y)),jit={};
   const rec=([A,B])=>{let c=0;for(const[T,O]of[[A,B],[B,A]])for(const x of T){const l=LG[x];if(!l)continue;if(O.includes(l.pt))c+=25;c+=O.filter(y=>l.op.includes(y)).length*8}return c};
-  const cost=([A,B])=>{const k=A.join()+'|'+B.join();if(!(k in jit))jit[k]=R()*3;return rec([A,B])+jit[k]+cost0([A,B])};
+  const cost=([A,B])=>{const k=A.join()+'|'+B.join();if(!(k in jit))jit[k]=R()*(S.shuf?12:3);return rec([A,B])+jit[k]+cost0([A,B])};
   const cost0=([A,B])=>bal([A,B])+X.p(...A)*10+X.p(...B)*10+A.reduce((s,x)=>s+B.reduce((t,y)=>t+X.o(x,y),0),0)*3+Math.abs(wr(A[0])+wr(A[1])-wr(B[0])-wr(B[1]))*4;
   return opts.reduce((b,o)=>cost(o)<cost(b)?o:b);
 }
@@ -343,7 +347,7 @@ function fill(i){
   const q=queue(),gi=new Set(g.map(p=>p.id)),last=Math.max(...g.map(p=>q.indexOf(p)));
   q.forEach((p,j)=>{if(gi.has(p.id))p.skips=0;else if(j<last)p.skips=(p.skips||0)+1});
   const [a,b]=makeTeams(g);
-  S.courts[i]={a,b,sa:0,sb:0,start:Date.now()};if(S.asg)delete S.asg[i];return true;
+  S.courts[i]={a,b,sa:0,sb:0,start:Date.now()};delete S.shuf;if(S.asg)delete S.asg[i];return true;
 }
 // One-step undo for Start and Finish, saved with the session so it works from any device.
 function snap(label){S.undo={label,courts:JSON.parse(JSON.stringify(S.courts)),hids:S.hist.map(g=>g.id),pl:Object.fromEntries(S.players.map(p=>[p.id,[p.since,p.skips||0,p.in,p.done||false]])),asg:JSON.parse(JSON.stringify(S.asg||{}))}}
@@ -379,7 +383,7 @@ function rCourts(){
   const why=!S.mode?'Choose a format above':q.length<4?`Need 4 checked-in players waiting (${q.length} now)`:S.mode==='sep'?'Need 4 waiting players of the same level':'Need 2 lower and 2 higher-level players waiting';
   for(let i=0;i<S.ncourts;i++){
     const c=S.courts[i];
-    if(!c){const g=pv[i],cl=(S.clv||[])[i]||'';
+    if(!c){const g=pv[i],cl=S.mode==='sep'?((S.clv||[])[i]||''):'';
       const lsel=S.mode==='sep'&&!ro?`<select class="ctl clv" data-clv="${i}" aria-label="Level for Court ${i+1}"><option value="">Any level</option>${Object.keys(LV).map(k=>`<option value="${k}"${cl===k?' selected':''}>${LV[k]} only</option>`).join('')}</select>`:(cl?`<span class="clvt">${LV[cl]} court</span>`:'');
       let body;
       const an=ro?'':((S.asg||{})[i]||[]).map(id=>esc(P(id).name)).join(', ');
@@ -392,7 +396,7 @@ function rCourts(){
   const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${!ro&&(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${!ro&&PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${!ro&&(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
   const pick=!S.mode?`<div class="mode ctl"><h2>How are you running today's open play?</h2><p>Pick a format before the first game. You can change it later in Settings.</p><div class="mbtn"><button data-mode="sep"><b>Separated skills</b><span>All 4 players on a court share one level: novice with novice, beginner with beginner.</span></button><button data-mode="mix"><b>Mixed category</b><span>Each team pairs a lower and a higher level, like beginner + novice vs beginner + novice.</span></button></div></div>`:'';
   const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
-  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. ${S.gpp?`Players with the fewest games go first, until each reaches ${S.gpp}.`:'The longest-waiting players go on first, as long as the levels fit.'}</p><span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
+  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. ${S.gpp?`Players with the fewest games go first, until each reaches ${S.gpp}.`:'The longest-waiting players go on first, as long as the levels fit.'}</p>${pv.some(g=>g&&g.loose)?'<button class="ctl" id="shuffle">Shuffle next up</button>':''}<span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
   const ub=S.undo&&!ro?`<div class="undo ctl"><span>Last action: <b>${esc(S.undo.label)}</b></span><button id="undo">Undo</button></div>`:'';
   $('v-courts').innerHTML=`${pick}${ub}${fmt}<div class="courts">${h}</div><div class="next"><h3>Up next</h3>${nx}</div>`;
   tick();
@@ -438,7 +442,7 @@ function render(){
   applyTheme();
   $('title').textContent=S.name;$('brand').textContent=S.brand||'Open Play Hub';document.title=S.brand||'Open Play Hub';
   const q=queue().length,pl=onCourt().size;
-  $('sub').textContent=`${S.ncourts} courts · games to ${S.toWin}${S.limit?` · ${S.limit} min limit`:''}${S.gpp?` · ${S.gpp} games each`:''}${ro?' · live view':''}`;
+  $('sub').textContent=`${S.ncourts} court${S.ncourts>1?'s':''} · games to ${S.toWin}${S.limit?` · ${S.limit} min limit`:''}${S.gpp?` · ${S.gpp} games each`:''}${ro?' · live view':''}`;
   $('stats').innerHTML=`<div><b>${S.players.filter(p=>p.in).length}</b><span>Checked in</span></div><div><b>${pl}</b><span>Playing</span></div><div><b>${q}</b><span>Waiting</span></div><div><b>${S.hist.length}</b><span>Games</span></div>`;
   for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===tab);
   for(const t of['courts','players','ranks','hist','setup'])$('v-'+t).hidden=t!==tab;
@@ -499,6 +503,7 @@ document.addEventListener('click',async e=>{
   else if(b.id==='cplus'){if(S.ncourts>=16){toast('16 courts is the most');return}S.ncourts++;save(true);toast(`Court ${S.ncourts} added`)}
   else if(b.id==='cminus'){if(S.ncourts<=1)return;if(S.courts[S.ncourts-1]){toast(`Court ${S.ncourts} has a game on. Finish or cancel it first.`);return}S.ncourts--;S.courts=S.courts.slice(0,S.ncourts);save(true);toast('Court removed')}
   else if(b.id==='undo'){undo()}
+  else if(b.id==='shuffle'){if(!previews().some(g=>g&&g.loose))return;const before=JSON.stringify(previews().map(g=>g&&makeTeams(g)));let n=0;do{S.rseed=(Math.random()*4294967295)>>>0;S.shuf=1;n++}while(n<8&&JSON.stringify(previews().map(g=>g&&makeTeams(g)))===before);save(true);toast(JSON.stringify(previews().map(g=>g&&makeTeams(g)))===before?'No other fair lineup right now':'Next up shuffled')}
   else if(b.id==='startall'){snap('Started all open courts');const n=startAll();if(!n)delete S.undo;save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
   else if(d.fill){snap('Started Court '+(+d.fill+1));if(fill(+d.fill))save(true);else{delete S.undo;toast('Not enough waiting players whose levels fit')}}
   else if(d.sc){const[i,k,v]=d.sc.split(',');const c=S.courts[+i];const key='s'+k,mx=(+S.toWin||11)+1;if(c[key]+ +v>mx){toast(`Scores can't go above ${mx}`);return}c[key]=Math.max(0,c[key]+ +v);save()}
