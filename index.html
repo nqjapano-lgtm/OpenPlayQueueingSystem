@@ -6,7 +6,7 @@
 <title data-own>Open Play Hub</title>
 <meta name="claude:search" content="Open Play Hub, a pickleball open play manager for running a session at the courts. Organizers check players in, the app rotates the longest-waiting players onto open courts as balanced doubles teams, times each game, keeps live scores and ranks players by wins and point difference. Looks like a stack of blue courts with big scoreboard numbers; similar to a paddle-stack or court rotation board." data-own>
 <link rel="preconnect" href="https://fonts.googleapis.com" data-own>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" data-own>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" data-own>
 <style data-own>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1621);--ink:light-dark(#111a26,#eef3fa);--mute:light-dark(#5a6778,#9aa8bb);--line:light-dark(#e3e8ef,#243042);--card:light-dark(#f6f8fb,#162131);--court:#2a6fd6;--surround:#17458e;--ball:#d9f03c;--a:#2a6fd6;--b:#ff6b3d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -66,12 +66,13 @@ main{padding-block:22px 40px}
 @keyframes glow{50%{box-shadow:0 0 0 4px #ff2a2a,0 0 8px 2px #ff2a2a66}}
 .otw{display:none;font-weight:700;font-size:14px;background:#e11d1d;color:#fff;border-radius:8px;padding:4px 10px;margin:0 0 8px}
 .cc.over .otw{display:block}
-.surf{background:var(--court);border:3px solid #fff;border-radius:4px;display:grid;grid-template-columns:minmax(0,1fr);position:relative}
+.surf{background:var(--court);border:3px solid #fff;border-radius:4px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;position:relative}
 .surf::before{content:none}
-.side{padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t t t" "p . s";align-items:center;gap:6px 10px;position:relative}
-.side.a{border-bottom:3px dashed #ffffffb0}
-.side.b{background:#0000000f}
-.side .tm{grid-area:t;display:flex;align-items:center;gap:8px;min-width:0}.side .tn{font:700 21px/1.2 "Barlow Condensed",Barlow,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.side .nm{white-space:nowrap}.side .amp{opacity:.7;margin:0 6px;font-weight:600}.side .lv{font-size:11px;padding:2px 5px;margin-left:3px}.side .score{grid-area:s;font-size:52px}.side .pm{grid-area:p}
+.side{padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.side.a{align-items:flex-start}
+.side.b{align-items:flex-end;text-align:right}
+.side .tn{display:grid;gap:2px;font:700 19px/1.2 "Barlow Condensed",Barlow,sans-serif;min-width:0}.side .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.side .tn{width:100%}.side .lv{font-size:11px;padding:2px 5px;margin-left:4px;vertical-align:2px}.side .row{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:auto}.side.b .row{align-items:flex-end}.side .si{width:76px}.side .score{font-size:46px}.side .pm button{min-width:38px;min-height:38px}
+.vs{display:grid;place-items:center;padding:0 2px;border-left:3px dashed #ffffffb0;border-right:3px dashed #ffffffb0}.vs span{font:800 34px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--ball);letter-spacing:.02em;text-shadow:0 2px 0 #0003;padding:0 4px}
 .tag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .a .tag{background:#fff}.b .tag{background:var(--b)}
 .score{font:800 64px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;margin-top:auto}
@@ -191,18 +192,6 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .cc footer button[aria-disabled=true]{opacity:.45}
 #hed{border:0;border-radius:16px;padding:20px;width:min(440px,94vw);background:var(--bg);color:var(--ink)}#hed::backdrop{background:#0008}
 .hedg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hedg label{display:grid;gap:6px;font-weight:600;font-size:15px}.hedg input{font:800 34px "Barlow Condensed";text-align:center}
-.cc{border:3px solid #0b0f17;box-shadow:6px 6px 0 #0b0f17}
-.surf{overflow:visible}
-.side.a{padding-bottom:30px}.side.b{padding-top:34px}
-.side .tn{font:400 26px/1.1 Bangers,"Barlow Condensed",sans-serif;letter-spacing:.04em;text-shadow:2px 2px 0 #0b0f1799}
-.side .amp{font-family:Bangers,sans-serif;color:var(--ball);opacity:1}
-.vs{position:absolute;left:50%;top:50%;width:78px;height:78px;transform:translate(-50%,-50%) rotate(-10deg);z-index:2;pointer-events:none;filter:drop-shadow(3px 3px 0 #0b0f17)}
-.vs::before{content:"";position:absolute;inset:0;background:var(--ball);clip-path:polygon(50% 0,61% 18%,82% 8%,80% 30%,100% 38%,84% 52%,98% 70%,76% 72%,72% 94%,55% 80%,38% 100%,32% 78%,8% 86%,16% 64%,0 50%,16% 36%,4% 16%,26% 18%,32% 0,44% 16%)}
-.vs span{position:relative;display:grid;place-items:center;height:100%;font:400 34px/1 Bangers,Impact,sans-serif;color:#0b0f17;letter-spacing:.02em}
-.side .tn .lv{text-shadow:none;font-family:Barlow,sans-serif;font-weight:700}
-.nx b{font:400 22px/1.15 Bangers,"Barlow Condensed",sans-serif;letter-spacing:.04em}
-.vsm{font:400 20px/1 Bangers,Impact,sans-serif;font-style:normal;background:var(--ball);color:#0b0f17;padding:2px 7px 0;border-radius:6px;display:inline-block;transform:rotate(-6deg);margin:0 2px}
-@media (prefers-reduced-motion:no-preference){.vs{animation:pop .45s ease-out}@keyframes pop{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(.3)}70%{transform:translate(-50%,-50%) rotate(-10deg) scale(1.15)}}}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -399,11 +388,11 @@ function rCourts(){
       const lsel=S.mode==='sep'&&!ro?`<select class="ctl clv" data-clv="${i}" aria-label="Level for Court ${i+1}"><option value="">Any level</option>${Object.keys(LV).map(k=>`<option value="${k}"${cl===k?' selected':''}>${LV[k]} only</option>`).join('')}</select>`:(cl?`<span class="clvt">${LV[cl]} court</span>`:'');
       let body;
       const an=ro?'':((S.asg||{})[i]||[]).map(id=>esc(P(id).name)).join(', ');
-      if(g){const[a,b]=makeTeams(g),nm=t=>t.map(id=>esc(P(id).name)).join(' & ');body=`${an?`<span class="nx">Assigned: ${an}</span>`:''}<span class="nx">Next up: <b>${nm(a)}</b> <i class="vsm">VS</i> <b>${nm(b)}</b></span><button class="go ctl" data-fill="${i}">Start game</button>`}
+      if(g){const[a,b]=makeTeams(g),nm=t=>t.map(id=>esc(P(id).name)).join(' & ');body=`${an?`<span class="nx">Assigned: ${an}</span>`:''}<span class="nx">Next up: <b>${nm(a)}</b> <b style="color:#fff">vs</b> <b>${nm(b)}</b></span><button class="go ctl" data-fill="${i}">Start game</button>`}
       else body=`<span>${cl?`Need 4 waiting ${LV[cl].toLowerCase()} players`:why}</span>`;
       h+=`<div class="cc"><header><h3>Court ${i+1}</h3>${lsel}</header><div class="open"><b>Open</b>${body}</div></div>`;continue}
     const sb=id=>`<span class="lv lv-${lv(id)}">${lv(id)}</span>`;
-    const side=(k,ids,sc)=>`<div class="side ${k}"><div class="tm"><span class="tag"></span><span class="tn">${ids.map(id=>`<span class="nm">${esc(P(id).name)}${sb(id)}</span>`).join('<span class="amp">&amp;</span>')}</span></div>${ro?`<div class="score">${sc}</div>`:`<input class="score si" type="number" inputmode="numeric" min="0" max="${(+S.toWin||11)+1}" value="${sc}" data-si="${i},${k}" aria-label="Score for team ${k==='a'?1:2}, Court ${i+1}">`}<div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div>`;
+    const side=(k,ids,sc)=>`<div class="side ${k}"><div class="tn">${ids.map(id=>`<div class="nm">${esc(P(id).name)}${sb(id)}</div>`).join('')}</div><div class="row">${ro?`<div class="score">${sc}</div>`:`<input class="score si" type="number" inputmode="numeric" min="0" max="${(+S.toWin||11)+1}" value="${sc}" data-si="${i},${k}" aria-label="Score for team ${k==='a'?1:2}, Court ${i+1}">`}<div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div></div>`;
     h+=`<div class="cc"><header><h3>Court ${i+1}</h3><span class="clock" data-start="${c.start}">00:00</span></header><div class="otw">⚠ Over ${S.limit} minutes</div>${!ro&&((S.asg||{})[i]||[]).length?`<div class="asgn">Next on this court: ${((S.asg||{})[i]).map(id=>esc(P(id).name)).join(', ')}</div>`:''}<div class="surf">${side('a',c.a,c.sa)}<div class="vs" aria-label="versus"><span>VS</span></div>${side('b',c.b,c.sb)}</div><footer class="ctl"><button data-cancel="${i}">Cancel game</button><button class="go" data-done="${i}"${!c.sa&&!c.sb?' aria-disabled="true" title="Enter the scores first"':''}>Finish & record</button></footer></div>`;
   }
   const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${!ro&&(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${!ro&&PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${!ro&&(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
