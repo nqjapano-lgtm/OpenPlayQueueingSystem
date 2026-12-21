@@ -448,8 +448,17 @@ function rCourts(){
   const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
   const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. ${S.gpp?`Players with the fewest games go first, until each reaches ${S.gpp}.`:'The longest-waiting players go on first, as long as the levels fit.'}</p>${pv.some(g=>g&&g.loose)?'<button class="ctl" id="shuffle">Shuffle next up</button>':''}<span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
   const ub=S.undo&&!ro?`<div class="undo ctl"><span>Last action: <b>${esc(S.undo.label)}</b></span><button id="undo">Undo</button></div>`:'';
-  const mq=S.mode?upcoming(6):[],nmT=t=>t.map(id=>esc(P(id).name)).join(' & ');
-  const mqh=mq.length?`<section class="mq"><div class="mqh"><h3>Match queue</h3><span class="note" style="margin:0">Estimated. It can change as games finish.</span></div><ol>${mq.map((m,k)=>`<li><span class="mqn">${k+1}</span><div class="mqb"><div class="mqc">Court ${m.court+1}<span>${m.now?'ready now':'after its current game'}</span></div><div class="mqt"><b>${nmT(m.teams[0])}</b><i>vs</i><b>${nmT(m.teams[1])}</b></div></div></li>`).join('')}</ol></section>`:'';
+  const nmT=t=>t.map(id=>esc(P(id).name)).join(' & ');
+  const mqList=(title,ms,empty)=>`<section class="mq"><div class="mqh"><h3>${title}</h3><span class="note" style="margin:0">Estimated. It can change as games finish.</span></div>${ms.length?`<ol>${ms.map((m,k)=>`<li><span class="mqn">${k+1}</span><div class="mqb"><div class="mqc">Court ${m.court+1}<span>${m.now?'ready now':'after its current game'}</span></div><div class="mqt"><b>${nmT(m.teams[0])}</b><i>vs</i><b>${nmT(m.teams[1])}</b></div></div></li>`).join('')}</ol>`:`<p class="note" style="margin:6px 0 0">${empty}</p>`}</section>`;
+  let mqh='';
+  if(S.mode==='mix'){const mq=upcoming(6);if(mq.length)mqh=mqList('Match queue',mq,'')}
+  else if(S.mode==='sep'){
+    // Separated: one queue per level. A match's level is its players' level (a locked cross-level pair counts by team 1's first player).
+    const all=upcoming(12),lvOf=m=>lv(m.teams[0][0]),wait=queue();
+    for(const k of Object.keys(LV)){const ms=all.filter(m=>lvOf(m)===k).slice(0,5),n=wait.filter(p=>(p.lvl||'N')===k).length;
+      if(!ms.length&&!S.players.some(p=>p.in&&(p.lvl||'N')===k))continue;
+      mqh+=mqList(LV[k]+' match queue',ms,n?`${n} ${LV[k].toLowerCase()}${n>1?'s':''} waiting. Needs 4 to make a match.`:`No ${LV[k].toLowerCase()}s waiting right now.`)}
+  }
   $('v-courts').innerHTML=`${pick}${ub}${fmt}<div class="courts">${h}</div>${mqh}<div class="next"><h3>Players waiting</h3>${nx}</div>`;
   tick();
 }
