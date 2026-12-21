@@ -219,6 +219,12 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .list li.exp .more{background:var(--ink);color:var(--bg)}.list .acts{margin-top:10px}
 .list li.playing{padding:10px 12px}
 .net{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600;font-size:15px}.net.off{background:#fde68a;color:#3b2a00}.net.on{background:#bbf7d0;color:#052e16}
+.mq{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mqh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}.mqh h3{font-size:22px}
+.mq ol{list-style:none;margin:0;padding:0}.mq li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.mqn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surround);color:#fff}
+.mqb{min-width:0;flex:1}.mqc{font-weight:700;font-size:15px}.mqc span{font-weight:500;color:var(--mute);margin-left:8px;font-size:13px}
+.mqt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:17px}.mqt b{font-weight:700}.mqt i{font-style:normal;color:var(--mute);font-size:13px;font-weight:600}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -370,6 +376,19 @@ function makeTeams(four){
 function previews(){cleanAsg();const A=S.asg||{},all=new Set(Object.values(A).flat()),ex=new Set(),out=[];
   for(let i=0;i<S.ncourts;i++){if(S.courts[i])continue;const mine=(A[i]||[]).map(P),ex2=new Set([...ex,...[...all].filter(id=>!(A[i]||[]).includes(id))]);
     const g=pickGroup(i,ex2,mine);if(g){out[i]=g;g.forEach(p=>ex.add(p.id))}}return out}
+// Projected match queue: open courts first (exactly what Start will do), then courts in the order
+// their current games started, repeating, using waiting players not already placed.
+function upcoming(max){
+  const pv=previews(),out=[],ex=new Set(),A=S.asg||{},usedA=new Set();
+  for(let i=0;i<S.ncourts;i++)if(!S.courts[i]&&pv[i]){out.push({court:i,teams:makeTeams(pv[i]),now:true});pv[i].forEach(p=>ex.add(p.id));usedA.add(i)}
+  const busy=[...Array(S.ncourts).keys()].filter(i=>S.courts[i]).sort((x,y)=>S.courts[x].start-S.courts[y].start);
+  const order=[...busy,...out.map(m=>m.court),...[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]&&!out.some(m=>m.court===i))];
+  const all=new Set(Object.values(A).flat());
+  for(let k=0;out.length<max&&k<max*2;k++){const i=order[k%order.length];
+    const must=!usedA.has(i)?(A[i]||[]).filter(id=>!ex.has(id)).map(P):[];usedA.add(i);
+    const ex2=new Set([...ex,...[...all].filter(id=>!(A[i]||[]).includes(id))]);
+    const g=pickGroup(i,ex2,must);if(!g)break;out.push({court:i,teams:makeTeams(g),now:false});g.forEach(p=>ex.add(p.id))}
+  return out}
 function fill(i){
   const g=previews()[i];if(!g)return false;
   const q=queue(),gi=new Set(g.map(p=>p.id)),last=Math.max(...g.map(p=>q.indexOf(p)));
@@ -429,7 +448,9 @@ function rCourts(){
   const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
   const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. ${S.gpp?`Players with the fewest games go first, until each reaches ${S.gpp}.`:'The longest-waiting players go on first, as long as the levels fit.'}</p>${pv.some(g=>g&&g.loose)?'<button class="ctl" id="shuffle">Shuffle next up</button>':''}<span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
   const ub=S.undo&&!ro?`<div class="undo ctl"><span>Last action: <b>${esc(S.undo.label)}</b></span><button id="undo">Undo</button></div>`:'';
-  $('v-courts').innerHTML=`${pick}${ub}${fmt}<div class="courts">${h}</div><div class="next"><h3>Up next</h3>${nx}</div>`;
+  const mq=S.mode?upcoming(6):[],nmT=t=>t.map(id=>esc(P(id).name)).join(' & ');
+  const mqh=mq.length?`<section class="mq"><div class="mqh"><h3>Match queue</h3><span class="note" style="margin:0">Estimated. It can change as games finish.</span></div><ol>${mq.map((m,k)=>`<li><span class="mqn">${k+1}</span><div class="mqb"><div class="mqc">Court ${m.court+1}<span>${m.now?'ready now':'after its current game'}</span></div><div class="mqt"><b>${nmT(m.teams[0])}</b><i>vs</i><b>${nmT(m.teams[1])}</b></div></div></li>`).join('')}</ol></section>`:'';
+  $('v-courts').innerHTML=`${pick}${ub}${fmt}<div class="courts">${h}</div>${mqh}<div class="next"><h3>Players waiting</h3>${nx}</div>`;
   tick();
 }
 function rPlayers(){
