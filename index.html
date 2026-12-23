@@ -235,6 +235,8 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .rpbar button{background:#f1f3f6;color:#111;border:1px solid #ddd}.rpbar .go{background:#111;color:#fff}
 .rpt{width:100%;border-collapse:collapse;font-size:14px}.rpt th,.rpt td{border-bottom:1px solid #ddd;padding:6px 6px;text-align:left;color:#111}.rpt th{color:#555;font-weight:600}.rpt td:nth-child(2){white-space:nowrap}.rpt .num{text-align:right}
 @media print{body.rpon>*:not(#rep){display:none!important}#rep{position:static;overflow:visible}.noprint{display:none!important}.rpt tr{break-inside:avoid}}
+.addt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
+.upl{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px dashed var(--line);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;background:var(--bg)}.upl input{position:absolute;opacity:0;width:1px;height:1px}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -517,12 +519,20 @@ function rPlayers(){
     return `<li data-pid="${p.id}" data-name="${esc(p.name.toLowerCase())}" class="${busy.has(p.id)?'playing':''}${open?' exp':''}"><div class="top"><span class="n">${esc(p.name)}</span>${ro?'':!p.in?`<button class="ctl go qk" data-tog="${p.id}">Check in</button><button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`:`<button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`}</div><div class="meta">${badge(p.id)}${s}<span class="gm">${gm}</span></div>${open&&!ro?`<div class="acts">${sel}${psel}${p.in&&p.cin?`<span class="gm">In at ${clock(p.cin)}</span>`:''}${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}${p.in?`<button class="ctl" data-tog="${p.id}">Check out</button>`:''}<button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`:''}</li>`}).join('');
   const n=S.players.filter(p=>p.in).length,cnt=k=>S.players.filter(p=>p.in&&(p.lvl||'N')===k).length;
   const notIn=S.players.filter(p=>!p.in).length;
-  $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<div class="psrch"><input id="psearch" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players" value="${esc(pq)}"><span id="pcount" class="note" style="margin:0"></span></div><ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
+  $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="One name per line, or paste your whole list.&#10;Neyo - Novice&#10;Ella (B)" style="min-height:110px"></textarea><div class="addt"><label class="upl"><input id="addf2" type="file" accept=".txt,.csv,text/plain">Upload file (.txt)</label><span id="addc" class="note" style="margin:0"></span></div><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<div class="psrch"><input id="psearch" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players" value="${esc(pq)}"><span id="pcount" class="note" style="margin:0"></span></div><ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
   applyPQ();if(hadF){const s=$('psearch');s.focus();s.setSelectionRange(s.value.length,s.value.length)}
 }
 function rankRows(lv){const st=stats();return S.players.filter(p=>st[p.id].g&&(!lv||lv==='all'||(p.lvl||'N')===lv)).map(p=>({p,...st[p.id],d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.d-x.d||x.t-y.t)}
 function applyPQ(){const q=pq.trim().toLowerCase(),rows=[...document.querySelectorAll('#v-players .list li[data-name]')];let n=0;
   rows.forEach(li=>{const m=!q||li.dataset.name.includes(q);li.hidden=!m;if(m)n++});const c=$('pcount');if(c)c.textContent=q?`${n} of ${rows.length}`:'';return rows.filter(li=>!li.hidden)}
+// Turn pasted or uploaded text into names. One name per line (commas also split names).
+// A level written beside a name wins over the level picked below: "Neyo - Novice", "Ella (B)", "Ky, beginner".
+function parseNames(txt){const out=[],seen=new Set(),LVW={b:'B',beg:'B',beginner:'B',n:'N',nov:'N',novice:'N',i:'I',int:'I',inter:'I',intermediate:'I'};
+  for(let line of String(txt).replace(/\r/g,'').split('\n')){line=line.replace(/^\s*(?:[-*•·]+|\d+[.)\]:-]?)\s*/,'').trim();if(!line)continue;
+    const m=line.match(/^(.*?)[\s]*[-–—:|(,\t]\s*(beginner|novice|intermediate|beg|nov|inter|int|[bni])\s*\)?\s*$/i)||line.match(/^(.*\S)\s+(beginner|novice|intermediate)$/i);
+    const parts=m?[[m[1].trim(),LVW[m[2].toLowerCase()]]]:line.split(',').map(s=>[s.trim(),null]);
+    for(const [n,l] of parts){const nm=n.replace(/\s+/g,' ').slice(0,40);if(!nm||seen.has(nm.toLowerCase()))continue;seen.add(nm.toLowerCase());out.push({n:nm,l})}}
+  return out}
 function rRanks(){
   const st=stats();
   const fb=`<div class="filt">${[['all','All levels'],...Object.entries(LV)].map(([k,t])=>`<button data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`).join('')}</div>`;
@@ -649,11 +659,13 @@ document.addEventListener('click',async e=>{
   else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0;delete p.cin});S.clv=[];delete S.undo;tab='courts';save(true)}
   else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;delete S.undo;tab='courts';save(true)}
 });
-document.addEventListener('input',e=>{if(e.target.id!=='psearch')return;pq=e.target.value;const vis=applyPQ();
+document.addEventListener('input',e=>{if(e.target.id==='addn'){const v=parseNames(e.target.value),k=v.filter(x=>x.l).length;$('addc').textContent=v.length?`${v.length} name${v.length>1?'s':''} found${k?`, ${k} with a level`:''}`:'';return}
+  if(e.target.id!=='psearch')return;pq=e.target.value;const vis=applyPQ();
   const one=vis.length===1&&pq.trim()?+vis[0].dataset.pid:0;if(one&&openP!==one&&!ro){openP=one;rPlayers()}});
 document.addEventListener('focusin',e=>{if(e.target.dataset?.si)e.target.select()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.si)e.target.blur()});
-document.addEventListener('change',e=>{if(e.target.dataset?.si&&!ro){const[i,k]=e.target.dataset.si.split(','),c=S.courts[+i];if(!c)return;const mx=(+S.toWin||11)+1,v=parseInt(e.target.value,10)||0;if(v>mx)toast(`Scores can't go above ${mx}`);c['s'+k]=Math.max(0,Math.min(mx,v));save();return}
+document.addEventListener('change',e=>{if(e.target.id==='addf2'){const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{const a=$('addn');a.value=(a.value.trim()?a.value.trim()+'\n':'')+t.trim();a.dispatchEvent(new Event('input',{bubbles:true}));toast('File loaded. Check the names, then tap Add to player list.')});e.target.value='';return}
+if(e.target.dataset?.si&&!ro){const[i,k]=e.target.dataset.si.split(','),c=S.courts[+i];if(!c)return;const mx=(+S.toWin||11)+1,v=parseInt(e.target.value,10)||0;if(v>mx)toast(`Scores can't go above ${mx}`);c['s'+k]=Math.max(0,Math.min(mx,v));save();return}
 if(e.target.id==='mesel'){me=+e.target.value||0;try{localStorage.setItem('op-me',String(me))}catch(x){}rMe();if(me)toast('You\'ll be alerted when it\'s your turn');return}
   if(ro)return;const ds=e.target.dataset||{};
   if(ds.clv!==undefined){S.clv=S.clv||[];S.clv[+ds.clv]=e.target.value;save();return}
@@ -665,9 +677,9 @@ if(e.target.id==='mesel'){me=+e.target.value||0;try{localStorage.setItem('op-me'
 document.addEventListener('submit',e=>{
   e.preventDefault();if(ro)return;
   if(e.target.id==='addf'){
-    const names=$('addn').value.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);if(!names.length)return;
+    const names=parseNames($('addn').value);if(!names.length)return;
     let added=0,upd=0;const L=(document.querySelector('input[name=lvl]:checked')||{}).value||'N';
-    names.forEach(n=>{const ex=S.players.find(p=>p.name.toLowerCase()===n.toLowerCase());if(ex){ex.lvl=L;upd++}else{S.players.push({id:++S.seq,name:n.slice(0,40),lvl:L,in:false,since:0});added++}});
+    names.forEach(({n,l})=>{const ex=S.players.find(p=>p.name.toLowerCase()===n.toLowerCase());if(ex){ex.lvl=l||L;upd++}else{S.players.push({id:++S.seq,name:n,lvl:l||L,in:false,since:0});added++}});$('addc').textContent='';
     $('addn').value='';save();toast(`${added} added to the list${upd?`, ${upd} already there (level updated)`:''}`);
   }
   if(e.target.id==='setf'){
