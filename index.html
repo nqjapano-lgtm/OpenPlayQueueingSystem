@@ -225,6 +225,16 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 .mqn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surround);color:#fff}
 .mqb{min-width:0;flex:1}.mqc{font-weight:700;font-size:15px}.mqc span{font-weight:500;color:var(--mute);margin-left:8px;font-size:13px}
 .mqt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:17px}.mqt b{font-weight:700}.mqt i{font-style:normal;color:var(--mute);font-size:13px;font-weight:600}
+.psrch{display:flex;align-items:center;gap:10px;margin:0 0 6px}.psrch input{flex:1;min-width:0;font-size:16px;border-radius:999px;padding:10px 16px}
+.startc{background:var(--surround);color:#fff;border-radius:18px;padding:22px}.startc h2{font-size:32px;margin-bottom:6px}.startc p{color:#ffffffcc;margin:0 0 14px}
+.snl{display:grid;gap:6px;font-weight:600;margin-bottom:14px}.snl input{background:#fff;color:#111;border:0}.startc .go{background:var(--ball);color:#111;border:0;width:100%;font-size:18px;min-height:52px}
+.pastl{list-style:none;margin:0;padding:0}.pastl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+#rep{position:fixed;inset:0;z-index:60;overflow:auto;background:#fff;color:#111}#rep[hidden]{display:none}
+.rp{max-width:900px;margin:0 auto;padding:20px 16px 40px;font:15px/1.45 Barlow,system-ui,sans-serif}.rp h1{font-size:34px;margin:6px 0 2px}.rp h2{font-size:24px;margin:22px 0 6px}
+.rpm{color:#555;margin:0}.rpbar{display:flex;gap:8px;justify-content:flex-end;position:sticky;top:0;background:#fff;padding:6px 0}
+.rpbar button{background:#f1f3f6;color:#111;border:1px solid #ddd}.rpbar .go{background:#111;color:#fff}
+.rpt{width:100%;border-collapse:collapse;font-size:14px}.rpt th,.rpt td{border-bottom:1px solid #ddd;padding:6px 6px;text-align:left;color:#111}.rpt th{color:#555;font-weight:600}.rpt td:nth-child(2){white-space:nowrap}.rpt .num{text-align:right}
+@media print{body.rpon>*:not(#rep){display:none!important}#rep{position:static;overflow:visible}.noprint{display:none!important}.rpt tr{break-inside:avoid}}
 .credit{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);font-size:14px;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
@@ -236,6 +246,7 @@ tr.top td:first-child{color:var(--court);font-weight:800}
 </style>
 <footer class="credit" data-own><div class="wrap">Developed by Neyo Japano</div></footer>
 <div id="turn" hidden data-own><div><p class="tk">It's your turn</p><b id="turnt"></b><p id="turnp">Head to the court now.</p><button id="turnok">Got it</button></div></div>
+<div id="rep" hidden data-own></div>
 <div id="toast" role="status" data-own></div>
 <dialog id="qrd" data-own><h2 style="font-size:30px">Watch the courts live</h2><p style="margin:4px 0 12px">Scan to see courts, the line and rankings on your phone. Pick your name there to get alerted when it's your turn.</p><div id="qrbox" style="background:#fff;padding:10px;border-radius:12px;display:grid;place-items:center"></div><p id="qrurl" style="font-size:14px;overflow-wrap:anywhere;margin:10px 0 0"></p><div><button id="qrcopy">Copy link</button><button id="qrclose" class="go">Close</button></div></dialog>
 <dialog id="asd" data-own><h2 id="ast" style="font-size:28px">Assign to a court</h2><p class="note" style="margin:4px 0 12px">They'll play on that court's next game. The rest of the spots fill from the line.</p><div id="asb" class="asb"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button id="asclr" class="danger">Remove assignment</button><button id="asx" class="go">Close</button></div></dialog>
@@ -266,7 +277,7 @@ window.FIREBASE_CONFIG = {
 const $=id=>document.getElementById(id);
 const OWN=[...document.querySelectorAll('[data-own]')].map(e=>({head:e.parentNode===document.head,html:e.id==='state'?null:e.outerHTML}));
 let S=JSON.parse($('state').textContent);
-let openP=0,ro=false,tab="courts",pubT=null,rf="all";
+let pq='',openP=0,ro=false,tab="courts",pubT=null,rf="all";
 try{tab=localStorage.getItem('op-tab')||'courts'}catch(e){}
 if(location.hash==='#live'){ro=true;document.body.classList.add('ro')}
 
@@ -291,7 +302,7 @@ function stats(){
 function queue(){
   const busy=onCourt(),st=stats();
   const gp=+S.gpp||0;
-  return S.players.filter(p=>p.in&&!p.brk&&!busy.has(p.id)&&!(gp&&st[p.id].g>=gp)).sort((x,y)=>gp?(st[x.id].g-st[y.id].g||x.since-y.since):(x.since-y.since||st[x.id].g-st[y.id].g));
+  return S.players.filter(p=>p.in&&!p.brk&&!busy.has(p.id)&&!(gp&&st[p.id].g>=gp)).sort((x,y)=>st[x.id].g-st[y.id].g||x.since-y.since);
 }
 function pairs(){const pc={},oc={},k=(x,y)=>x<y?x+'-'+y:y+'-'+x,inc=(o,x,y)=>o[k(x,y)]=(o[k(x,y)]||0)+1;
   for(const h of S.hist){inc(pc,...h.a);inc(pc,...h.b);for(const x of h.a)for(const y of h.b)inc(oc,x,y)}
@@ -314,7 +325,7 @@ function pickGroup(i,ex,must,loose){must=must||[];
   const cl=S.mode==='sep'&&S.clv?S.clv[i]:'';
   const mi=new Set(must.map(p=>p.id)),q=[...must,...queue().filter(p=>!mi.has(p.id)&&(!ex||!ex.has(p.id)))].slice(0,16),n=q.length;if(n<4||!S.mode)return null;
   const pos=new Map(q.map((p,j)=>[p.id,j])),ids=new Set(q.map(p=>p.id));
-  const LGp=lastGame(),XP=pairs(),RJ=rng(S.hist.length,i,ex?ex.size:0,S.ncourts);
+  const GS=stats(),LGp=lastGame(),XP=pairs(),RJ=rng(S.hist.length,i,ex?ex.size:0,S.ncourts);
   const over=q.filter(p=>(p.skips||0)>=LIM&&(!cl||(p.lvl||'N')===cl)).map(p=>p.id);
   let best=null,bs=1e9;
   for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)for(let d=c+1;d<n;d++){
@@ -330,7 +341,7 @@ function pickGroup(i,ex,must,loose){must=must||[];
       if(S.mode==='sep'){if(r[0]!==r[3])continue}
       else{if(!(r[0]===r[1]&&r[2]===r[3]&&r[1]<r[2]))continue;if(!loose&&!freshSplits(g.map(p=>p.id),XP).some(([A,B])=>LR[lv(A[0])]!==LR[lv(A[1])]&&LR[lv(B[0])]!==LR[lv(B[1])]))continue}}
     if(!loose&&!freshSplits(g.map(p=>p.id),XP).length)continue;
-    let s=a+b+c+d+RJ()*(S.shuf?7:2.5);
+    let s=a+b+c+d+g.reduce((t,p)=>t+(GS[p.id]?GS[p.id].g:0),0)*15+RJ()*(S.shuf?7:2.5);
     for(const p of g){const l=LGp[p.id];if(l&&gi.has(l.pt)&&PT(p.id)!==l.pt)s+=4}
     if(S.mode==='mix'&&!lock){const r=g.map(R).sort();if(r[2]-r[1]>1)s+=4}
     for(const id of over)if(!gi.has(id))s+=100;
@@ -401,6 +412,30 @@ function snap(label){S.undo={label,courts:JSON.parse(JSON.stringify(S.courts)),h
 function undo(){const u=S.undo;if(!u)return;S.courts=u.courts;S.hist=S.hist.filter(g=>u.hids.includes(g.id));S.players.forEach(p=>{const v=u.pl[p.id];if(v){p.since=v[0];p.skips=v[1];if(v.length>2){p.in=v[2];p.done=v[3]}}});S.asg=u.asg;const l=u.label;delete S.undo;save(true);toast('Undone: '+l)}
 // Games per player: anyone who reaches the target (and isn't on a court) is checked out.
 function autoOut(){const gp=+S.gpp||0;if(!gp)return[];const st=stats(),busy=onCourt(),out=[];S.players.forEach(p=>{if(p.in&&!busy.has(p.id)&&st[p.id].g>=gp){p.in=false;p.brk=false;p.done=true;out.push(p.name)}});return out}
+// Rough games each player can expect: courts x (hours / average game length incl. changeover) x 4 / players.
+function estimate(){const n=S.players.filter(p=>p.in).length;if(!+S.hrs||n<4)return null;
+  const done=S.hist.filter(g=>g.end>g.start),avg=done.length>=3?done.reduce((t,g)=>t+(g.end-g.start),0)/done.length/60000:13;
+  const per=avg+3,games=Math.floor(S.hrs*60/per)*Math.min(S.ncourts,Math.floor(n/4));return{each:Math.max(0,Math.floor(games*4/n)),total:games,avg:Math.round(avg),n}}
+// ---- Sessions: a session runs from Start session until End session, whatever happens in between. ----
+function legacySess(){if(!S.sess&&!S.sessDone&&(S.hist.length||S.courts.some(Boolean)||S.players.some(p=>p.in)))S.sess={start:S.hist.length?Math.min(...S.hist.map(g=>g.start)):Date.now()}}
+const fmtDT=t=>new Date(t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function snapshotReport(){const st=stats(),rows=rankRows();
+  return{name:S.name,start:S.sess?S.sess.start:(S.hist[0]||{}).start||Date.now(),end:Date.now(),mode:S.mode,
+    pl:Object.fromEntries(S.players.map(p=>[p.id,{n:p.name,l:p.lvl||'N'}])),
+    ranks:rows.map(r=>({id:r.p.id,w:r.w,l:r.l,d:r.d,t:r.t,g:r.g})),
+    games:S.hist.map(g=>({c:g.court,a:g.a,b:g.b,sa:g.sa,sb:g.sb,s:g.start,e:g.end}))}}
+function reportHTML(R){const nm=id=>esc((R.pl[id]||{n:'?'}).n),tm=ids=>ids.map(nm).join(' & ');
+  const games=R.games.slice().sort((x,y)=>x.e-y.e);
+  return `<div class="rp"><div class="rpbar noprint"><button id="rpprint" class="go">Print or save as PDF</button><button id="rpclose">Close</button></div>
+  <h1>${esc(R.name)}</h1><p class="rpm">${fmtDT(R.start)} – ${new Date(R.end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · ${games.length} games · ${R.ranks.length} players · ${R.mode==='mix'?'Mixed category':R.mode==='sep'?'Separated skills':''}</p>
+  <h2>Rankings</h2><table class="rpt"><thead><tr><th>#</th><th>Player</th><th>Level</th><th class="num">W</th><th class="num">L</th><th class="num">+/−</th><th class="num">Time</th></tr></thead><tbody>${R.ranks.map((r,i)=>`<tr><td>${i+1}</td><td><b>${nm(r.id)}</b></td><td>${LV[(R.pl[r.id]||{}).l]||''}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.d>0?'+':''}${r.d}</td><td class="num">${mmss(r.t)}</td></tr>`).join('')||'<tr><td colspan="7">No games played.</td></tr>'}</tbody></table>
+  <h2>Games</h2><table class="rpt"><thead><tr><th>#</th><th>Ended</th><th>Court</th><th>Winners</th><th class="num">Score</th><th>Losers</th></tr></thead><tbody>${games.map((g,i)=>{const aw=g.sa>g.sb,W=aw?g.a:g.b,L=aw?g.b:g.a;return `<tr><td>${i+1}</td><td>${new Date(g.e).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</td><td>${g.c}</td><td><b>${tm(W)}</b></td><td class="num"><b>${Math.max(g.sa,g.sb)}–${Math.min(g.sa,g.sb)}</b></td><td>${tm(L)}</td></tr>`}).join('')||'<tr><td colspan="6">No games played.</td></tr>'}</tbody></table>
+  <p class="rpm">Open Play Hub · Developed by Neyo Japano</p></div>`}
+function showReport(R){const r=$('rep');r.innerHTML=reportHTML(R);r.hidden=false;document.body.classList.add('rpon');window.scrollTo(0,0)}
+function startSession(){const nm=($('sname')&&$('sname').value.trim())||S.name;S.name=nm;S.sess={start:Date.now()};delete S.sessDone;S.hist=[];S.courts=[];S.mode=null;S.asg={};S.clv=[];delete S.undo;delete S.shuf;
+  S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0;p.done=false;delete p.cin});tab='courts';save(true);toast('Session started. Check players in on the Players tab.')}
+function endSession(){const R=snapshotReport();S.archive=[R,...(S.archive||[])].slice(0,10);S.sess=null;S.sessDone=1;S.courts=[];S.asg={};delete S.undo;
+  S.players.forEach(p=>{p.in=false;p.brk=false});save(true);showReport(R)}
 function startAll(){let n=0;for(let i=0;i<S.ncourts;i++)if(!S.courts[i]&&fill(i))n++;return n}
 const badge=id=>`<span class="lv lv-${lv(id)}">${LV[lv(id)]}</span>`;
 
@@ -428,6 +463,9 @@ const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m+'
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 
 function rCourts(){
+  if(!S.sess){const past=(S.archive||[]).map((R,i)=>`<li><div><b>${esc(R.name)}</b><span class="note" style="margin:0;display:block">${fmtDT(R.start)} · ${R.games.length} games</span></div><button data-arc="${i}">View report</button></li>`).join('');
+    const d=new Date();$('v-courts').innerHTML=ro?`<div class="startc"><h2>No open play running right now</h2><p>Check back when the organizer starts a session.</p></div>`:
+    `<div class="startc"><h2>Start a new session</h2><p>Everything you do is saved until you tap <b>End session</b>, even if the page closes or the internet drops.</p><label class="snl">Session name<input id="sname" value="${esc(S.name&&S.name!=='Saturday Open Play'?S.name:'Open Play – '+d.toLocaleDateString([],{month:'short',day:'numeric'}))}" maxlength="60"></label><button id="sstart" class="go">Start session</button></div>${past?`<div class="box" style="margin-top:16px"><h2>Past sessions</h2><ul class="pastl">${past}</ul></div>`:''}`;return}
   const q=queue(),pv=previews(),can=pv.some(Boolean);let h='';
   const why=!S.mode?'Choose a format above':q.length<4?`Need 4 checked-in players waiting (${q.length} now)`:S.mode==='sep'?'Need 4 waiting players of the same level':'Need 2 lower and 2 higher-level players waiting';
   for(let i=0;i<S.ncourts;i++){
@@ -445,8 +483,9 @@ function rCourts(){
   }
   const st=stats(),nx=q.slice(0,12).map((p,i)=>`<span class="chip${!ro&&(p.skips||0)>=LIM?' long':''}"><i>${i+1}</i>${esc(p.name)} ${badge(p.id)}${!ro&&PT(p.id)?' <small>with '+esc(P(PT(p.id)).name)+'</small>':''}${!ro&&(p.skips||0)>=LIM?' <small>Long wait, goes next</small>':''}</span>`).join('')||'<span class="note" style="margin:0">Nobody waiting. Check players in on the Players tab.</span>';
   const pick=!S.mode?`<div class="mode ctl"><h2>How are you running today's open play?</h2><p>Pick a format before the first game. You can change it later in Settings.</p><div class="mbtn"><button data-mode="sep"><b>Separated skills</b><span>All 4 players on a court share one level: novice with novice, beginner with beginner.</span></button><button data-mode="mix"><b>Mixed category</b><span>Each team pairs a lower and a higher level, like beginner + novice vs beginner + novice.</span></button></div></div>`:'';
+  const es=estimate(),est=es&&!ro?`<p class="note" style="margin:0 0 12px">With ${es.n} players, ${S.ncourts} court${S.ncourts>1?'s':''} and ${S.hrs} hours, each player can expect about <b>${es.each} games</b> (${es.total} games in all, about ${es.avg} min each). Players with the fewest games go first, whatever their level.</p>`:'';
   const openN=[...Array(S.ncourts).keys()].filter(i=>!S.courts[i]).length;
-  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. ${S.gpp?`Players with the fewest games go first, until each reaches ${S.gpp}.`:'The longest-waiting players go on first, as long as the levels fit.'}</p>${pv.some(g=>g&&g.loose)?'<button class="ctl" id="shuffle">Shuffle next up</button>':''}<span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
+  const fmt=S.mode?`<div class="bar2"><p class="note" style="margin:0">Format: <b>${S.mode==='sep'?'Separated skills':'Mixed category'}</b>. Nothing starts until you tap Start. ${S.gpp?`Players with the fewest games go first, until each reaches ${S.gpp}.`:'Players with the fewest games go first, then the longest-waiting, as long as the levels fit.'}</p>${pv.some(g=>g&&g.loose)?'<button class="ctl" id="shuffle">Shuffle next up</button>':''}<button class="ctl danger" id="send">End session</button><span class="cct ctl">Courts: ${S.ncourts} <button id="cminus" aria-label="Remove a court">−</button><button id="cplus" aria-label="Add a court">+</button></span>${openN>1&&can?'<button class="go ctl" id="startall">Start all open courts</button>':''}</div>`:'';
   const ub=S.undo&&!ro?`<div class="undo ctl"><span>Last action: <b>${esc(S.undo.label)}</b></span><button id="undo">Undo</button></div>`:'';
   const nmT=t=>t.map(id=>esc(P(id).name)).join(' & ');
   const mqList=(title,ms,empty)=>`<section class="mq"><div class="mqh"><h3>${title}</h3><span class="note" style="margin:0">Estimated. It can change as games finish.</span></div>${ms.length?`<ol>${ms.map((m,k)=>`<li><span class="mqn">${k+1}</span><div class="mqb"><div class="mqc">Court ${m.court+1}<span>${m.now?'ready now':'after its current game'}</span></div><div class="mqt"><b>${nmT(m.teams[0])}</b><i>vs</i><b>${nmT(m.teams[1])}</b></div></div></li>`).join('')}</ol>`:`<p class="note" style="margin:6px 0 0">${empty}</p>`}</section>`;
@@ -459,10 +498,11 @@ function rCourts(){
       if(!ms.length&&!S.players.some(p=>p.in&&(p.lvl||'N')===k))continue;
       mqh+=mqList(LV[k]+' match queue',ms,n?`${n} ${LV[k].toLowerCase()}${n>1?'s':''} waiting. Needs 4 to make a match.`:`No ${LV[k].toLowerCase()}s waiting right now.`)}
   }
-  $('v-courts').innerHTML=`${pick}${ub}${fmt}<div class="courts">${h}</div>${mqh}<div class="next"><h3>Players waiting</h3>${nx}</div>`;
+  $('v-courts').innerHTML=`${pick}${ub}${fmt}${est}<div class="courts">${h}</div>${mqh}<div class="next"><h3>Players waiting</h3>${nx}</div>`;
   tick();
 }
 function rPlayers(){
+  const hadF=document.activeElement&&document.activeElement.id==='psearch';
   const busy=new Map();S.courts.forEach((c,i)=>c&&[...c.a,...c.b].forEach(id=>busy.set(id,i+1)));
   const q=queue(),pos=new Map(q.map((p,i)=>[p.id,i+1])),st=stats();
   const ci=p=>p.cin||p.id;
@@ -471,12 +511,15 @@ function rPlayers(){
     const psel=ro?'':`<select class="ctl" data-pt="${p.id}" aria-label="Locked partner for ${esc(p.name)}"><option value="">No locked partner</option>${S.players.filter(x=>x.id!==p.id).map(x=>`<option value="${x.id}"${PT(p.id)===x.id?' selected':''}>Partner: ${esc(x.name)}</option>`).join('')}</select>`;
     const sel=ro?badge(p.id):`<select class="ctl" data-lvl="${p.id}" aria-label="Level for ${esc(p.name)}">${Object.keys(LV).map(k=>`<option value="${k}"${lv(p.id)===k?' selected':''}>${LV[k]}</option>`).join('')}</select>`;
     const open=openP===p.id,gm=S.gpp?`${st[p.id].g}/${S.gpp}`:`${st[p.id].g} game${st[p.id].g===1?'':'s'}`;
-    return `<li class="${busy.has(p.id)?'playing':''}${open?' exp':''}"><div class="top"><span class="n">${esc(p.name)}</span>${ro?'':!p.in?`<button class="ctl go qk" data-tog="${p.id}">Check in</button><button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`:`<button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`}</div><div class="meta">${badge(p.id)}${s}<span class="gm">${gm}</span></div>${open&&!ro?`<div class="acts">${sel}${psel}${p.in&&p.cin?`<span class="gm">In at ${clock(p.cin)}</span>`:''}${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}${p.in?`<button class="ctl" data-tog="${p.id}">Check out</button>`:''}<button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`:''}</li>`}).join('');
+    return `<li data-pid="${p.id}" data-name="${esc(p.name.toLowerCase())}" class="${busy.has(p.id)?'playing':''}${open?' exp':''}"><div class="top"><span class="n">${esc(p.name)}</span>${ro?'':!p.in?`<button class="ctl go qk" data-tog="${p.id}">Check in</button><button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`:`<button class="ctl more" data-more="${p.id}" aria-expanded="${open}" aria-label="More for ${esc(p.name)}">⋯</button>`}</div><div class="meta">${badge(p.id)}${s}<span class="gm">${gm}</span></div>${open&&!ro?`<div class="acts">${sel}${psel}${p.in&&p.cin?`<span class="gm">In at ${clock(p.cin)}</span>`:''}${p.in&&!busy.has(p.id)&&!p.brk?`<button class="ctl" data-asg="${p.id}">Assign</button>`:''}${p.in&&!busy.has(p.id)?`<button class="ctl" data-brk="${p.id}">${p.brk?'Back from break':'Break'}</button>`:''}${p.in?`<button class="ctl" data-tog="${p.id}">Check out</button>`:''}<button class="ctl" data-del="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`:''}</li>`}).join('');
   const n=S.players.filter(p=>p.in).length,cnt=k=>S.players.filter(p=>p.in&&(p.lvl||'N')===k).length;
   const notIn=S.players.filter(p=>!p.in).length;
-  $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
+  $('v-players').innerHTML=`<div class="row2"><div class="box ctl"><h2>Add players</h2><p class="note">Add players to your list with their level. Adding someone doesn't check them in. Tap Check in when they arrive and are ready to play. You can paste several names at once if they share a level.</p><form id="addf"><textarea id="addn" placeholder="e.g. Ana, Ben, Carlo" style="min-height:70px"></textarea><div role="radiogroup" aria-label="Level" class="lvpick">${Object.keys(LV).map((k,i)=>`<label><input type="radio" name="lvl" id="lvl-${k}" value="${k}"${i===1?' checked':''}>${LV[k]}</label>`).join('')}</div><button class="go" style="margin-top:10px;width:100%">Add to player list</button></form><p class="note" style="margin:12px 0 0">Checked in: ${Object.keys(LV).map(k=>`${cnt(k)} ${LV[k].toLowerCase()}`).join(' · ')}</p></div><div class="box"><h2>${n} checked in · ${S.players.length} on the list</h2>${notIn>1&&!ro?'<button class="ctl" id="allin" style="margin-bottom:8px">Check in everyone on the list</button>':''}<div class="psrch"><input id="psearch" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players" value="${esc(pq)}"><span id="pcount" class="note" style="margin:0"></span></div><ul class="list">${li||'<li>No players yet. Add them on the left.</li>'}</ul></div></div>`;
+  applyPQ();if(hadF){const s=$('psearch');s.focus();s.setSelectionRange(s.value.length,s.value.length)}
 }
 function rankRows(lv){const st=stats();return S.players.filter(p=>st[p.id].g&&(!lv||lv==='all'||(p.lvl||'N')===lv)).map(p=>({p,...st[p.id],d:st[p.id].pf-st[p.id].pa})).sort((x,y)=>y.w-x.w||y.d-x.d||x.t-y.t)}
+function applyPQ(){const q=pq.trim().toLowerCase(),rows=[...document.querySelectorAll('#v-players .list li[data-name]')];let n=0;
+  rows.forEach(li=>{const m=!q||li.dataset.name.includes(q);li.hidden=!m;if(m)n++});const c=$('pcount');if(c)c.textContent=q?`${n} of ${rows.length}`:'';return rows.filter(li=>!li.hidden)}
 function rRanks(){
   const st=stats();
   const fb=`<div class="filt">${[['all','All levels'],...Object.entries(LV)].map(([k,t])=>`<button data-rf="${k}" aria-pressed="${rf===k}">${t}</button>`).join('')}</div>`;
@@ -499,13 +542,14 @@ function rHist(){
   $('v-hist').innerHTML=h.length?`<table><thead><tr><th>Time</th><th>Court</th><th>Team 1</th><th class="num">Score</th><th>Team 2</th><th class="num hide-s">Length</th><th class="ctl"></th></tr></thead><tbody>${h.map(g=>{const nm=ids=>ids.map(id=>esc(P(id).name)).join(' & ');const aw=g.sa>g.sb;return`<tr><td>${clock(g.end)}</td><td>${g.court}</td><td${aw?' style="font-weight:700"':''}>${nm(g.a)}</td><td class="num sbc">${sbar(g.sa,g.sb)}</td><td${!aw?' style="font-weight:700"':''}>${nm(g.b)}</td><td class="num hide-s">${mmss(g.end-g.start)}</td><td class="ctl"><span style="display:flex;gap:6px"><button data-hed="${g.id}" style="min-height:36px;font-size:14px">Edit</button><button data-hdel="${g.id}" style="min-height:36px;font-size:14px">Delete</button></span></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Finished games show up here.</p>';
 }
 function rSetup(){
-  $('v-setup').innerHTML=`<div class="box"><h2>Session settings</h2><form id="setf" class="form"><label>Queue name (small line at the top)<input id="s-brand" value="${esc(S.brand||'Open Play Hub')}" maxlength="50"></label><label>Open play name (big title)<input id="s-name" value="${esc(S.name)}" maxlength="60"></label><label>Format<select id="s-mode"><option value="">Ask me at the start</option><option value="sep"${S.mode==='sep'?' selected':''}>Separated skills</option><option value="mix"${S.mode==='mix'?' selected':''}>Mixed category</option></select></label><label>Number of courts<input id="s-nc" type="number" min="1" max="16" value="${S.ncourts}"></label><label>Games per player (0 = no limit)<input id="s-gpp" type="number" min="0" max="50" value="${+S.gpp||0}"></label><label>Points to win<input id="s-tw" type="number" min="1" max="50" value="${S.toWin}"></label><label>Time limit in minutes (court glows red after this, 0 = off)<input id="s-lim" type="number" min="0" max="120" value="${S.limit}"></label><div style="align-self:end"><button class="go" style="width:100%">Save settings</button></div></form></div><div class="box ctl" style="margin-top:16px"><h2>Theme</h2><p class="note">Changes the colors for you and everyone watching.</p><div class="swatches">${Object.entries(THEMES).map(([k,t])=>`<button class="sw" data-th="${k}" aria-pressed="${((S.theme||{}).p||'blue')===k}"><span style="background:${t.s}"><i style="background:${t.c}"></i><i style="background:${t.y}"></i></span>${t.n}</button>`).join('')}</div><div class="modes">${[['','Match the device'],['light','Light background'],['dark','Dark background']].map(([k,t])=>`<button data-tm="${k}" aria-pressed="${((S.theme||{}).m||'')===k}">${t}</button>`).join('')}</div></div><div class="box" style="margin-top:16px"><h2>Start fresh</h2><p class="note">For a new session: keep your player list but clear games and check everyone out, or wipe everything.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="newgames">New session, keep player list</button><button id="wipe" class="danger">Wipe everything</button></div></div><div class="box" style="margin-top:16px"><h2>Live view for spectators</h2><p class="note">Tap <b>Share / QR</b> to show a QR code players can scan. It opens the live view: courts, the line and rankings, with no controls. Anyone with the link can watch. Only the signed-in organizer can make changes.</p></div>`;
+  $('v-setup').innerHTML=`<div class="box"><h2>Session settings</h2><form id="setf" class="form"><label>Queue name (small line at the top)<input id="s-brand" value="${esc(S.brand||'Open Play Hub')}" maxlength="50"></label><label>Open play name (big title)<input id="s-name" value="${esc(S.name)}" maxlength="60"></label><label>Format<select id="s-mode"><option value="">Ask me at the start</option><option value="sep"${S.mode==='sep'?' selected':''}>Separated skills</option><option value="mix"${S.mode==='mix'?' selected':''}>Mixed category</option></select></label><label>Number of courts<input id="s-nc" type="number" min="1" max="16" value="${S.ncourts}"></label><label>Session length (hours)<input id="s-hrs" type="number" min="0" max="12" step="0.5" value="${+S.hrs||0}"></label><label>Games per player (0 = no limit)<input id="s-gpp" type="number" min="0" max="50" value="${+S.gpp||0}"></label><label>Points to win<input id="s-tw" type="number" min="1" max="50" value="${S.toWin}"></label><label>Time limit in minutes (court glows red after this, 0 = off)<input id="s-lim" type="number" min="0" max="120" value="${S.limit}"></label><div style="align-self:end"><button class="go" style="width:100%">Save settings</button></div></form></div><div class="box ctl" style="margin-top:16px"><h2>Theme</h2><p class="note">Changes the colors for you and everyone watching.</p><div class="swatches">${Object.entries(THEMES).map(([k,t])=>`<button class="sw" data-th="${k}" aria-pressed="${((S.theme||{}).p||'blue')===k}"><span style="background:${t.s}"><i style="background:${t.c}"></i><i style="background:${t.y}"></i></span>${t.n}</button>`).join('')}</div><div class="modes">${[['','Match the device'],['light','Light background'],['dark','Dark background']].map(([k,t])=>`<button data-tm="${k}" aria-pressed="${((S.theme||{}).m||'')===k}">${t}</button>`).join('')}</div></div><div class="box" style="margin-top:16px"><h2>Session</h2><p class="note">End the session to save its report (results, scores, times and rankings) and clear the courts. Your player list stays.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${S.sess?'<button id="send2" class="danger">End session and get the report</button>':'<span class="note" style="margin:0">No session running. Start one on the Courts tab.</span>'}<button id="wipe" class="danger">Wipe everything</button></div></div><div class="box" style="margin-top:16px"><h2>Live view for spectators</h2><p class="note">Tap <b>Share / QR</b> to show a QR code players can scan. It opens the live view: courts, the line and rankings, with no controls. Anyone with the link can watch. Only the signed-in organizer can make changes.</p></div>`;
 }
 function render(){
+  legacySess();
   applyTheme();
   $('title').textContent=S.name;$('brand').textContent=S.brand||'Open Play Hub';document.title=S.brand||'Open Play Hub';
   const q=queue().length,pl=onCourt().size;
-  $('sub').textContent=`${S.ncourts} court${S.ncourts>1?'s':''} · games to ${S.toWin}${S.limit?` · ${S.limit} min limit`:''}${S.gpp?` · ${S.gpp} games each`:''}${ro?' · live view':''}`;
+  $('sub').textContent=`${S.sess?'Started '+fmtDT(S.sess.start)+' · ':''}${S.ncourts} court${S.ncourts>1?'s':''} · games to ${S.toWin}${S.limit?` · ${S.limit} min limit`:''}${S.gpp?` · ${S.gpp} games each`:''}${ro?' · live view':''}`;
   $('stats').innerHTML=`<div><b>${S.players.filter(p=>p.in).length}</b><span>Checked in</span></div><div><b>${pl}</b><span>Playing</span></div><div><b>${q}</b><span>Waiting</span></div><div><b>${S.hist.length}</b><span>Games</span></div>`;
   for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===tab);
   for(const t of['courts','players','ranks','hist','setup'])$('v-'+t).hidden=t!==tab;
@@ -553,6 +597,9 @@ document.addEventListener('click',async e=>{
     if(window.qrcode){const q=qrcode(0,'M');q.addData(u);q.make();$('qrbox').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}else $('qrbox').textContent='QR code could not load. Share the link below instead.';
     $('qrd').showModal();return}
   if(b.id==='qrclose'){$('qrd').close();return}
+  if(b.id==='rpprint'){try{window.print()}catch(x){toast('Printing is blocked here. Open the website to print.')}return}
+  if(b.id==='rpclose'){$('rep').hidden=true;document.body.classList.remove('rpon');return}
+  if(d.arc!==undefined){const R=(S.archive||[])[+d.arc];if(R)showReport(R);return}
   if(d.pl){showPlayer(+d.pl);return}
   if(b.id==='plx'){$('pld').close();return}
   if(b.id==='turnok'){try{localStorage.setItem('op-ack',$('turn').dataset.k||'')}catch(x){}$('turn').hidden=true;document.title=S.brand||'Open Play Hub';return}
@@ -567,6 +614,8 @@ document.addEventListener('click',async e=>{
   else if(b.id==='cplus'){if(S.ncourts>=16){toast('16 courts is the most');return}S.ncourts++;save(true);toast(`Court ${S.ncourts} added`)}
   else if(b.id==='cminus'){if(S.ncourts<=1)return;if(S.courts[S.ncourts-1]){toast(`Court ${S.ncourts} has a game on. Finish or cancel it first.`);return}S.ncourts--;S.courts=S.courts.slice(0,S.ncourts);save(true);toast('Court removed')}
   else if(b.id==='undo'){undo()}
+  else if(b.id==='sstart'){startSession()}
+  else if(b.id==='send'||b.id==='send2'){const live=S.courts.filter(Boolean).length;if(!await ask(`End this session?${live?` ${live} game${live>1?'s are':' is'} still on court and won't be recorded.`:''} You'll get a printable report, and the courts will be cleared.`))return;endSession()}
   else if(b.id==='shuffle'){if(!previews().some(g=>g&&g.loose))return;const before=JSON.stringify(previews().map(g=>g&&makeTeams(g)));let n=0;do{S.rseed=(Math.random()*4294967295)>>>0;S.shuf=1;n++}while(n<8&&JSON.stringify(previews().map(g=>g&&makeTeams(g)))===before);save(true);toast(JSON.stringify(previews().map(g=>g&&makeTeams(g)))===before?'No other fair lineup right now':'Next up shuffled')}
   else if(b.id==='startall'){snap('Started all open courts');const n=startAll();if(!n)delete S.undo;save(true);toast(n?`Started ${n} court${n>1?'s':''}`:'Not enough waiting players whose levels fit')}
   else if(d.fill){snap('Started Court '+(+d.fill+1));if(fill(+d.fill))save(true);else{delete S.undo;toast('Not enough waiting players whose levels fit')}}
@@ -597,6 +646,8 @@ document.addEventListener('click',async e=>{
   else if(b.id==='newgames'){if(!await ask('Start a new session? Games and courts are cleared and everyone is checked out. Your player list stays.'))return;S.hist=[];S.courts=[];S.mode=null;S.players.forEach(p=>{p.in=false;p.brk=false;p.skips=0;delete p.cin});S.clv=[];delete S.undo;tab='courts';save(true)}
   else if(b.id==='wipe'){if(!await ask('Wipe all players and games? This cannot be undone.'))return;S.players=[];S.hist=[];S.courts=[];S.mode=null;delete S.undo;tab='courts';save(true)}
 });
+document.addEventListener('input',e=>{if(e.target.id!=='psearch')return;pq=e.target.value;const vis=applyPQ();
+  const one=vis.length===1&&pq.trim()?+vis[0].dataset.pid:0;if(one&&openP!==one&&!ro){openP=one;rPlayers()}});
 document.addEventListener('focusin',e=>{if(e.target.dataset?.si)e.target.select()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.si)e.target.blur()});
 document.addEventListener('change',e=>{if(e.target.dataset?.si&&!ro){const[i,k]=e.target.dataset.si.split(','),c=S.courts[+i];if(!c)return;const mx=(+S.toWin||11)+1,v=parseInt(e.target.value,10)||0;if(v>mx)toast(`Scores can't go above ${mx}`);c['s'+k]=Math.max(0,Math.min(mx,v));save();return}
@@ -617,7 +668,7 @@ document.addEventListener('submit',e=>{
     $('addn').value='';save();toast(`${added} added to the list${upd?`, ${upd} already there (level updated)`:''}`);
   }
   if(e.target.id==='setf'){
-    S.name=$('s-name').value.trim()||'Open Play';S.brand=$('s-brand').value.trim()||'Open Play Hub';S.ncourts=Math.min(16,Math.max(1,+$('s-nc').value||1));S.toWin=Math.max(1,+$('s-tw').value||11);S.limit=Math.max(0,+$('s-lim').value||0);S.mode=$('s-mode').value||null;S.gpp=Math.max(0,Math.min(50,+$('s-gpp').value||0));
+    S.name=$('s-name').value.trim()||'Open Play';S.brand=$('s-brand').value.trim()||'Open Play Hub';S.ncourts=Math.min(16,Math.max(1,+$('s-nc').value||1));S.toWin=Math.max(1,+$('s-tw').value||11);S.limit=Math.max(0,+$('s-lim').value||0);S.mode=$('s-mode').value||null;S.gpp=Math.max(0,Math.min(50,+$('s-gpp').value||0));S.hrs=Math.max(0,Math.min(12,+$('s-hrs').value||0));
     S.courts=S.courts.slice(0,S.ncourts);const out=autoOut();save(true);toast(out.length?`Settings saved. ${out.length} player${out.length>1?'s':''} already at ${S.gpp} games checked out`:'Settings saved');
   }
 });
