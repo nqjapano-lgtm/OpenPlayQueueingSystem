@@ -307,7 +307,9 @@ function queue(){
 function pairs(){const pc={},oc={},k=(x,y)=>x<y?x+'-'+y:y+'-'+x,inc=(o,x,y)=>o[k(x,y)]=(o[k(x,y)]||0)+1;
   for(const h of S.hist){inc(pc,...h.a);inc(pc,...h.b);for(const x of h.a)for(const y of h.b)inc(oc,x,y)}
   return{p:(x,y)=>pc[k(x,y)]||0,o:(x,y)=>oc[k(x,y)]||0}}
-const PT=id=>{const p=S.players.find(x=>x.id===id);return p&&p.pt&&S.players.some(x=>x.id===p.pt)?p.pt:0};
+const PT=id=>{const p=S.players.find(x=>x.id===id),q=p&&p.pt&&S.players.find(x=>x.id===p.pt);if(!q)return 0;
+  // In separated skills a lock only counts when both partners share a level.
+  return S.mode==='sep'&&(p.lvl||'N')!==(q.lvl||'N')?0:q.id};
 const asgOf=id=>{for(const[k,v]of Object.entries(S.asg||{}))if(v.includes(id))return +k;return -1};
 function cleanAsg(){const A=S.asg||{},w=new Set(queue().map(p=>p.id));for(const k of Object.keys(A)){A[k]=A[k].filter(id=>w.has(id));if(!A[k].length||+k>=S.ncourts)delete A[k]}S.asg=A}
 // Splits of four players into two teams. In mixed, a balanced split pairs a lower with a higher player.
@@ -336,7 +338,8 @@ function pickGroup(i,ex,must,loose){must=must||[];
     if(!ok)continue;
     const R=p=>LR[p.lvl||'N'];
     if(cl&&!must.length&&g.some(p=>(p.lvl||'N')!==cl))continue;
-    if(lock){const rest=g.filter(p=>!lock.includes(p.id));const a1=lock.map(id=>LR[lv(id)]).sort().join(),a2=rest.map(R).sort().join();if(a1!==a2)continue}
+    if(lock&&S.mode==='sep'){const r=g.map(R);if(Math.min(...r)!==Math.max(...r))continue}
+    else if(lock){const rest=g.filter(p=>!lock.includes(p.id));const a1=lock.map(id=>LR[lv(id)]).sort().join(),a2=rest.map(R).sort().join();if(a1!==a2)continue}
     else{const r=g.map(R).sort();
       if(S.mode==='sep'){if(r[0]!==r[3])continue}
       else{if(!(r[0]===r[1]&&r[2]===r[3]&&r[1]<r[2]))continue;if(!loose&&!freshSplits(g.map(p=>p.id),XP).some(([A,B])=>LR[lv(A[0])]!==LR[lv(A[1])]&&LR[lv(B[0])]!==LR[lv(B[1])]))continue}}
@@ -364,7 +367,7 @@ function pickGroup(i,ex,must,loose){must=must||[];
     if(rb)best=rb;
   }
   if(!best&&!loose&&!must.length)return pickGroup(i,ex,must,true);
-  if(!best&&must.length)best=q.slice(0,4);
+  if(!best&&must.length&&S.mode!=='sep')best=q.slice(0,4);
   if(best&&loose)best.loose=true;
   return best;
 }
@@ -475,7 +478,7 @@ function rCourts(){
       let body;
       const an=ro?'':((S.asg||{})[i]||[]).map(id=>esc(P(id).name)).join(', ');
       if(g){const[a,b]=makeTeams(g),nm=t=>t.map(id=>esc(P(id).name)).join(' & ');body=`${an?`<span class="nx">Assigned: ${an}</span>`:''}<span class="nx">Next up<b>${nm(a)}</b>vs<b>${nm(b)}</b></span><button class="go ctl" data-fill="${i}">Start game</button>`}
-      else body=`<span>${cl?`Need 4 waiting ${LV[cl].toLowerCase()} players`:why}</span>`;
+      else body=`<span>${an&&S.mode==='sep'?`Assigned: ${an}. Waiting for enough players of the same level.`:cl?`Need 4 waiting ${LV[cl].toLowerCase()} players`:why}</span>`;
       h+=`<div class="cc"><header><h3>Court ${i+1}</h3>${lsel}</header><div class="open"><b>Open</b>${body}</div></div>`;continue}
     const sb=id=>`<span class="lv lv-${lv(id)}">${lv(id)}</span>`;
     const side=(k,ids,sc)=>`<div class="side ${k}"><div class="tn">${ids.map(id=>`<div class="nm">${esc(P(id).name)}</div>`).join('')}</div><div class="row">${ro?`<div class="score">${sc}</div>`:`<input class="score si" type="number" inputmode="numeric" min="0" max="${(+S.toWin||11)+1}" value="${sc}" data-si="${i},${k}" aria-label="Score for team ${k==='a'?1:2}, Court ${i+1}">`}<div class="pm ctl"><button data-sc="${i},${k},-1" aria-label="Minus one">−</button><button data-sc="${i},${k},1" aria-label="Plus one">+</button></div></div></div>`;
